@@ -14,9 +14,9 @@ Successfully replaced all hardcoded placeholder values in the sponsor registrati
 - No connection to CMS
 
 **AFTER (Real Sanity CMS Data):**
-- ✅ "hello" - vizag (Aug 27, 2025)
-- ✅ "Research Publication" - Nevada, USA (Aug 24, 2025)  
-- ✅ "Hi" - India, Delhi (Aug 17, 2025)
+- ✅ "hello" - vizag (Aug 27, 2027)
+- ✅ "Research Publication" - Nevada, USA (Aug 24, 2027)  
+- ✅ "Hi" - India, Delhi (Aug 17, 2027)
 - ✅ Real-time sync every 5 seconds
 - ✅ Automatic updates when new conferences are added to CMS
 
@@ -59,7 +59,7 @@ Successfully replaced all hardcoded placeholder values in the sponsor registrati
    - Enhanced logging for data source tracking
    - Improved error handling
 
-3. **`/api/sponsorship-tiers/route.ts`**
+3. **`/api/sponsorship-exhibitor-tiers/route.ts`**
    - Added real-time headers for caching
    - Enhanced logging for data source tracking
    - Improved error handling
@@ -80,9 +80,9 @@ Successfully replaced all hardcoded placeholder values in the sponsor registrati
 
 ### Live Conference Data (from Sanity CMS):
 ```
-1. "hello" - vizag (Aug 27, 2025)
-2. "Research Publication" - Nevada, USA (Aug 24, 2025)
-3. "Hi" - India, Delhi (Aug 17, 2025)
+1. "hello" - vizag (Aug 27, 2027)
+2. "Research Publication" - Nevada, USA (Aug 24, 2027)
+3. "Hi" - India, Delhi (Aug 17, 2027)
 ```
 
 ### Live Sponsorship Tier Data (from Sanity CMS):

@@ -12,7 +12,6 @@ export default function PerformanceInit() {
     // Prefetch likely next pages
     prefetchResource('/about');
     prefetchResource('/conferences');
-    prefetchResource('/past-conferences');
     prefetchResource('/contact');
     
     // Optimize images loading
@@ -34,12 +33,7 @@ export default function PerformanceInit() {
       images.forEach(img => imageObserver.observe(img));
     }
 
-    // Service Worker registration for caching (if available)
-    if ('serviceWorker' in navigator && process.env.NODE_ENV === 'production') {
-      navigator.serviceWorker.register('/sw.js').catch(error => {
-        console.log('SW registration failed:', error);
-      });
-    }
+  
 
     // Cleanup function
     return () => {

@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { PortableText } from '@portabletext/react';
 import { VenueSettings } from '@/app/types/venueSettings';
+import { renderRichText } from '@/app/lib/renderRichText';
 
 interface AboutLocationSectionProps {
   venueSettings: VenueSettings | null;
@@ -81,9 +81,7 @@ const AboutLocationSection: React.FC<AboutLocationSectionProps> = ({ venueSettin
 
                 {/* Location Description (mobile scroll area) */}
                 {venueSettings.locationDescription && (
-                  <div className="prose prose-sm max-w-none text-slate-700">
-                    <PortableText value={venueSettings.locationDescription} />
-                  </div>
+                  <div className="prose prose-sm max-w-none text-slate-700" dangerouslySetInnerHTML={{ __html: renderRichText(venueSettings.locationDescription) }} />
                 )}
               </div>
             </div>
@@ -105,9 +103,7 @@ const AboutLocationSection: React.FC<AboutLocationSectionProps> = ({ venueSettin
 
             {/* Location Description */}
             {venueSettings.locationDescription && (
-              <div className="prose prose-lg max-w-none text-slate-700">
-                <PortableText value={venueSettings.locationDescription} />
-              </div>
+              <div className="prose prose-lg max-w-none text-slate-700" dangerouslySetInnerHTML={{ __html: renderRichText(venueSettings.locationDescription) }} />
             )}
           </div>
           {/* close desktop container */}

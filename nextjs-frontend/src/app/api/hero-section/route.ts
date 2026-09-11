@@ -1,19 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getHeroSection } from '../../getHeroSection';
+import { getHeroSection } from '@/app/helpers/getHeroSection';
 
 export async function GET() {
   try {
-    console.log('🎯 API: Fetching hero section data from Sanity CMS...');
+    console.log('🎯 API: Fetching hero section data from Strapi CMS...');
 
     const heroData = await getHeroSection();
-
-    console.log('🎯 API: Hero section data fetched:', {
-      hasData: !!heroData,
-      conferenceTitle: heroData?.conferenceTitle,
-      conferenceSubject: heroData?.conferenceSubject,
-      conferenceDate: heroData?.conferenceDate,
-      showRegisterButton: heroData?.showRegisterButton
-    });
 
     if (!heroData) {
       return NextResponse.json(
@@ -22,9 +14,7 @@ export async function GET() {
       );
     }
 
-    return NextResponse.json({
-      hero: heroData
-    });
+    return NextResponse.json({ hero: heroData });
   } catch (error) {
     console.error('🎯 API: Error fetching hero section:', error);
     return NextResponse.json(

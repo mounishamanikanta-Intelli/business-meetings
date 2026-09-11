@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 export default function RegistrationSuccessPage() {
   const searchParams = useSearchParams();
   const [registrationDetails, setRegistrationDetails] = useState<any>(null);
-  const [conferenceTitle, setConferenceTitle] = useState<string>('International Nursing Conference 2025'); // Fallback
+  const [conferenceTitle, setConferenceTitle] = useState<string>('International Business Conference 2027'); // Fallback
   const [loading, setLoading] = useState(true);
 
   // Parse URL parameters with multiple possible formats

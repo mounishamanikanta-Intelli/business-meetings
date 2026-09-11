@@ -1,7 +1,7 @@
 import { MetadataRoute } from 'next'
 import { getPastConferences } from './getPastConferences'
 import { getConferenceEvents } from './getconferences'
-import { getSiteSettings, getWebsiteUrl } from './getSiteSettings'
+import { getSiteSettings, getWebsiteUrl } from './helpers/getSiteSettings'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   let siteSettings = null;

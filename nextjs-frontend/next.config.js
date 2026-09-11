@@ -16,6 +16,30 @@ const nextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: '*.r2.dev',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: '*.r2.cloudflarestorage',
+        port: '',
+        pathname: '/**',
+      },
+      {
+      protocol: 'https',
+      hostname: 'business-media.intelliglobalconferences.com',
+      port: '',
+      pathname: '/**',
+      },
+      {
+        protocol: 'http',
+        hostname: 'localhost',
+        port: '1337',
+        pathname: '/uploads/**',
+      },
     ],
     unoptimized: false,
   },
@@ -34,6 +58,9 @@ const nextConfig = {
     PAYPAL_CLIENT_SECRET: process.env.PAYPAL_CLIENT_SECRET,
     PAYPAL_ENVIRONMENT: process.env.PAYPAL_ENVIRONMENT,
 
+    // Razorpay Configuration - Ensure all variables are available at build time
+    RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID,
+    RAZORPAY_KEY_SECRET: process.env.RAZORPAY_KEY_SECRET,
 
     SMTP_HOST: process.env.SMTP_HOST,
     SMTP_PORT: process.env.SMTP_PORT,
@@ -54,6 +81,13 @@ const nextConfig = {
   poweredByHeader: false,
   // Handle trailing slashes
   trailingSlash: false,
+  // Disable automatic static optimization
+  experimental: {
+    staleTimes: {
+      dynamic: 0,
+      static: 0,
+    },
+  },
   // Redirect configuration
   async redirects() {
     return [

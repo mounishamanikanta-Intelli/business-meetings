@@ -1,100 +1,58 @@
 import { NextResponse } from 'next/server';
-import { client } from '@/app/sanity/client';
+import { strapiGet, unwrapList } from '@/app/lib/strapiClient';
 
 export async function GET() {
   try {
-    console.log('🚀 Fetching quick registration configuration...');
-
-    // Simplified query - just get the essential data
-    const [registrationTypes, pricingPeriods] = await Promise.all([
-      // Get registration types with multi-currency pricing
-      client.fetch(`*[_type == "registrationTypes" && category in ["speaker-inperson", "speaker-virtual", "listener-inperson", "listener-virtual", "student-inperson", "student-virtual", "eposter-virtual", "exhibitor"] && isActive == true] | order(displayOrder asc) {
-        _id,
-        name,
-        category,
-        description,
-        earlyBirdPrice,
-        earlyBirdPriceEUR,
-        earlyBirdPriceGBP,
-        earlyBirdPriceINR,
-        nextRoundPrice,
-        nextRoundPriceEUR,
-        nextRoundPriceGBP,
-        nextRoundPriceINR,
-        onSpotPrice,
-        onSpotPriceEUR,
-        onSpotPriceGBP,
-        onSpotPriceINR,
-        benefits,
-        isActive,
-        displayOrder
-      }`),
-
-      // Get pricing periods
-      client.fetch(`*[_type == "pricingPeriods" && isActive == true] | order(displayOrder asc) {
-        _id,
-        periodId,
-        title,
-        startDate,
-        endDate,
-        isActive,
-        displayOrder
-      }`)
+    const [typesRes, periodsRes] = await Promise.all([
+      strapiGet('registration-types', {
+        'filters[isActive][$eq]': true,
+        'sort': 'displayOrder:asc',
+        'populate': 'pricing.pricingPeriod',
+      }),
+      strapiGet('pricing-periods', {
+        'filters[isActive][$eq]': true,
+        'sort': 'displayOrder:asc',
+      }),
     ]);
 
-    console.log(`✅ Found ${registrationTypes.length} registration types and ${pricingPeriods.length} pricing periods`);
+    const registrationTypes = unwrapList(typesRes);
+    const pricingPeriods = unwrapList(periodsRes);
 
-    // Determine current active pricing period
     const now = new Date();
     const activePeriod = pricingPeriods.find((period: any) => {
       const startDate = new Date(period.startDate);
       const endDate = new Date(period.endDate);
       return now >= startDate && now <= endDate && period.isActive;
-    });
+    }) || null;
 
-    // Process registration types with current pricing
     const processedRegistrationTypes = registrationTypes.map((type: any) => {
-      let currentPrice = type.earlyBirdPrice; // Default to early bird
+      // Find price for the active period
+      let currentPrice = 0;
+      const allPrices: Record<string, number> = {};
 
-      // Determine current price based on active period
-      if (activePeriod) {
-        switch (activePeriod.periodId) {
-          case 'earlyBird':
-            currentPrice = type.earlyBirdPrice;
-            break;
-          case 'nextRound':
-            currentPrice = type.nextRoundPrice;
-            break;
-          case 'spotRegistration':
-            currentPrice = type.onSpotPrice;
-            break;
-          default:
-            currentPrice = type.earlyBirdPrice;
+      if (Array.isArray(type.pricing)) {
+        type.pricing.forEach((p: any) => {
+          const periodId = p.pricingPeriod?.periodId || p.pricingPeriod?.documentId || '';
+          allPrices[periodId] = p.price || 0;
+          if (activePeriod && (periodId === activePeriod.periodId || periodId === activePeriod.documentId)) {
+            currentPrice = p.price || 0;
+          }
+        });
+        if (!currentPrice && type.pricing.length > 0) {
+          currentPrice = type.pricing[0].price || 0;
         }
       }
 
-      return {
-        ...type,
-        currentPrice,
-        allPrices: {
-          earlyBird: type.earlyBirdPrice,
-          nextRound: type.nextRoundPrice,
-          onSpot: type.onSpotPrice
-        }
-      };
+      return { ...type, currentPrice, allPrices };
     });
 
-    const response = {
+    return NextResponse.json({
       registrationTypes: processedRegistrationTypes,
       pricingPeriods,
       activePeriod,
       currentDate: now.toISOString(),
-      lastFetched: new Date().toISOString()
-    };
-
-    console.log('✅ Quick config fetched successfully');
-    return NextResponse.json(response);
-
+      lastFetched: new Date().toISOString(),
+    });
   } catch (error) {
     console.error('❌ Error fetching quick registration config:', error);
     return NextResponse.json(

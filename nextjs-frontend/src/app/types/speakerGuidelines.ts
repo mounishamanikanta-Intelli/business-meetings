@@ -27,7 +27,7 @@ export interface SpeakerGuidelines {
   _id: string;
   title: string;
   subtitle?: string;
-  introduction?: any[]; // Rich text blocks
+  introduction?: string; // richtext — HTML string from Strapi
   speakerRequirements?: GuidelinesSection;
   posterGuidelines?: GuidelinesSection;
   presentationRequirements?: GuidelinesSection;
@@ -36,7 +36,7 @@ export interface SpeakerGuidelines {
   technicalSpecifications?: GuidelinesSection;
   submissionDeadlines?: GuidelinesSection;
   contactInformation?: ContactInformation;
-  additionalNotes?: any[]; // Rich text blocks
+  additionalNotes?: string; // richtext — HTML string from Strapi
   isActive?: boolean;
   lastUpdated?: string;
 }

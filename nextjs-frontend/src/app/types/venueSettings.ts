@@ -72,11 +72,11 @@ export interface VenueSettings {
   checkInOut?: CheckInOut;
   amenities?: string[];
   venueImages?: VenueImage[];
-  locationDescription?: any[]; // Rich text blocks
+  locationDescription?: string;
   mapConfiguration?: MapConfiguration;
   transportation?: Transportation;
   localAttractions?: LocalAttractions;
-  additionalInformation?: any[]; // Rich text blocks
+  additionalInformation?: string;
   isActive?: boolean;
   lastUpdated?: string;
 }

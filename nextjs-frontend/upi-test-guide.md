@@ -45,7 +45,7 @@ The EventNext sponsor registration system now supports comprehensive UPI testing
    ```
 
 2. **Access Sponsor Registration**
-   - Navigate to: `http://localhost:3000/sponsorship/register`
+   - Navigate to: `http://localhost:3000/sponsorship-exhibitor/register`
    - Fill out the registration form
    - Proceed to payment
 

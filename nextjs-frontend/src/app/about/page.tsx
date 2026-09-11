@@ -1,10 +1,11 @@
 import Image from "next/image";
 import { getAboutUsContent } from "../getAboutUs";
-import { PortableText } from "@portabletext/react";
+
 import { getAboutPageImageSection, getDefaultImageSection } from "../getImageSection";
 import ImageSection from "../components/ImageSection";
-import { getSiteSettings, getFullBrandName } from "../getSiteSettings";
+import { getSiteSettings, getFullBrandName } from "../helpers/getSiteSettings";
 import { getHeroSection } from "../getHeroSection";
+import { renderRichText } from "../lib/renderRichText";
 
 export async function generateMetadata() {
   const about = await getAboutUsContent();
@@ -18,7 +19,7 @@ export async function generateMetadata() {
 
   // Use organization branding from about data if available, otherwise fallback to site settings
   const primaryBrand = about?.primaryBrandName || 'Nursing';
-  const secondaryBrand = about?.secondaryBrandText || 'Conference 2026';
+  const secondaryBrand = about?.secondaryBrandText || 'Conference 2027';
   const brandTagline = about?.brandTagline;
   const fullBrandName = `${primaryBrand} ${secondaryBrand}`;
 
@@ -43,7 +44,7 @@ export default async function AboutPage() {
 
   // Use organization branding from about data if available, otherwise fallback to site settings
   const primaryBrand = about?.primaryBrandName || 'Nursing';
-  const secondaryBrand = about?.secondaryBrandText || 'Conference 2026';
+  const secondaryBrand = about?.secondaryBrandText || 'Conference 2027';
   const brandTagline = about?.brandTagline;
   const fullBrandName = `${primaryBrand} ${secondaryBrand}`;
 
@@ -71,9 +72,9 @@ export default async function AboutPage() {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center text-white">
-            <h2 className="uppercase text-2xl md:text-3xl lg:text-4xl font-bold mb-2 md:mb-4 text-white">
+            <h1 className="uppercase text-4xl md:text-6xl font-bold text-white mb-6">
             {conferenceData?.conferenceSubject}
-            </h2>
+            </h1>
             <h2 className="text-xl md:text-xl text-white drop-shadow-md">
               {conferenceData?.conferenceVenue} - {conferenceData?.conferenceDate}
             </h2>
@@ -85,6 +86,9 @@ export default async function AboutPage() {
                 {brandTagline}
               </span>
             )}
+            <p className="mt-4 text-lg md:text-2xl text-white max-w-3xl mx-auto">
+              Connecting minds, sharing knowledge, transforming the world through academic excellence
+            </p>
           </div>
         </div>
       </section>
@@ -116,7 +120,7 @@ export default async function AboutPage() {
                 
                 <div className="prose prose-lg max-w-none text-gray-700 leading-7 tracking-normal text-justify">
                   {about?.description ? (
-                    <PortableText value={about.description} />
+                    <div dangerouslySetInnerHTML={{ __html: renderRichText(about.description) }} />
                   ) : (
                     <div className="space-y-6">
                       <p>

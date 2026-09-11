@@ -1,7 +1,7 @@
-import { createClient } from "next-sanity";
+﻿import { createClient } from "next-sanity";
 
 // Validate required environment variables
-const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "zt8218vh";
+const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || "g9p75gee";
 const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET || "production";
 const apiVersion = process.env.NEXT_PUBLIC_SANITY_API_VERSION || "2023-05-03";
 const token = process.env.SANITY_API_TOKEN;
@@ -16,7 +16,7 @@ if (!dataset) {
 
 // Log Sanity configuration only in development
 if (process.env.NODE_ENV === 'development') {
-  console.log('🔑 Sanity Client Configuration:', {
+  console.log('ðŸ”‘ Sanity Client Configuration:', {
     projectId,
     dataset,
     apiVersion,
@@ -65,13 +65,11 @@ export const freshClient = createClient({
 // Write client with API token for create/update/delete operations
 export const writeClient = createClient(writeClientConfig);
 
-// Log write client status (only on server side)
-if (typeof window === 'undefined') {
-  if (token) {
-    console.log('✅ Write client configured with API token');
-  } else {
-    console.warn('⚠️ Write client configured WITHOUT API token - write operations will fail');
-  }
+// Log write client status
+if (token) {
+  console.log('âœ… Write client configured with API token');
+} else {
+  console.warn('âš ï¸ Write client configured WITHOUT API token - write operations will fail');
 }
 
 // Client specifically for header requests - optimized for speed
@@ -108,8 +106,8 @@ export async function monitoredFetch<T>(
     totalRequestTime += duration;
 
     if (process.env.NODE_ENV === 'development') {
-      console.log(`🚀 Sanity Query Performance: ${duration.toFixed(2)}ms`);
-      console.log(`📊 Average: ${(totalRequestTime / requestCount).toFixed(2)}ms over ${requestCount} requests`);
+      console.log(`ðŸš€ Sanity Query Performance: ${duration.toFixed(2)}ms`);
+      console.log(`ðŸ“Š Average: ${(totalRequestTime / requestCount).toFixed(2)}ms over ${requestCount} requests`);
     }
 
     return result;
@@ -118,7 +116,7 @@ export async function monitoredFetch<T>(
     const duration = endTime - startTime;
 
     if (process.env.NODE_ENV === 'development') {
-      console.error(`❌ Sanity Query Failed: ${duration.toFixed(2)}ms`, error);
+      console.error(`âŒ Sanity Query Failed: ${duration.toFixed(2)}ms`, error);
     }
 
     throw error;
@@ -128,12 +126,12 @@ export async function monitoredFetch<T>(
 // Test connection function with enhanced error handling
 export async function testSanityConnection(): Promise<boolean> {
   try {
-    console.warn('🔍 Testing Sanity connection...');
+    console.warn('ðŸ” Testing Sanity connection...');
     await client.fetch('*[_type == "siteSettings"][0]._id');
-    console.warn('✅ Sanity connection successful');
+    console.warn('âœ… Sanity connection successful');
     return true;
   } catch (error) {
-    console.error('❌ Sanity connection test failed:', error);
+    console.error('âŒ Sanity connection test failed:', error);
 
     // Log detailed error information
     if (error instanceof Error) {
@@ -145,9 +143,9 @@ export async function testSanityConnection(): Promise<boolean> {
     }
 
     // Provide troubleshooting guidance
-    console.error('🔧 Troubleshooting:');
+    console.error('ðŸ”§ Troubleshooting:');
     console.error('1. Ensure Sanity Studio is running on port 3334');
-    console.error('2. Check project ID: zt8218vh');
+    console.error('2. Check project ID: g9p75gee');
     console.error('3. Check dataset: production');
     console.error('4. Verify network connectivity');
 
@@ -158,7 +156,7 @@ export async function testSanityConnection(): Promise<boolean> {
 // Enhanced connection test with retry logic
 export async function testSanityConnectionWithRetry(maxRetries: number = 3): Promise<boolean> {
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
-    console.warn(`🔄 Connection attempt ${attempt}/${maxRetries}...`);
+    console.warn(`ðŸ”„ Connection attempt ${attempt}/${maxRetries}...`);
 
     const isConnected = await testSanityConnection();
     if (isConnected) {
@@ -166,12 +164,12 @@ export async function testSanityConnectionWithRetry(maxRetries: number = 3): Pro
     }
 
     if (attempt < maxRetries) {
-      console.warn(`⏳ Waiting 2 seconds before retry...`);
+      console.warn(`â³ Waiting 2 seconds before retry...`);
       await new Promise(resolve => setTimeout(resolve, 2000));
     }
   }
 
-  console.error(`❌ Failed to connect after ${maxRetries} attempts`);
+  console.error(`âŒ Failed to connect after ${maxRetries} attempts`);
   return false;
 }
 

@@ -57,7 +57,7 @@ export default function PopulateBackendPage() {
         <h2 style={{ margin: '0 0 15px 0', color: '#374151' }}>What this will do:</h2>
         <ul style={{ margin: 0, paddingLeft: '20px' }}>
           <li><strong>Interested In Options</strong>: Add 4 presentation types (Oral/Poster, In-Person/Virtual)</li>
-          <li><strong>Track Names</strong>: Add 50+ nursing specialties (Nursing Education, Clinical Nursing, etc.)</li>
+          <li><strong>Track Names</strong>: Add 50+ Business specialties (Business Education, Clinical Nursing, etc.)</li>
           <li><strong>Target</strong>: Abstract Settings document in Sanity Studio</li>
           <li><strong>Result</strong>: Admin can edit all options through Sanity interface</li>
         </ul>

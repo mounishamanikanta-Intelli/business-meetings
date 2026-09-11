@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import HeaderWrapper from "./components/HeaderWrapper";
-import { getSiteSettingsSSR, getSiteSettingsFresh, getImageUrl, getFullBrandName, getBrandParts } from './getSiteSettings';
+import { getSiteSettingsSSR, getSiteSettingsFresh, getImageUrl, getFullBrandName, getBrandParts } from './helpers/getSiteSettings';
 import Footer from "./components/Footer";
 
 // Import client-side components
@@ -18,7 +18,6 @@ import {
 } from "./components/ClientComponents";
 import { NavigationLoadingProvider } from "./components/NavigationLoadingProvider";
 import FloatingChat from './components/FloatingChat';
-import { testSanityConnectionWithRetry } from './sanity/client';
 
 // Optimized font loading with display swap for better performance
 const inter = Inter({
@@ -43,8 +42,6 @@ export async function generateMetadata(): Promise<Metadata> {
     `${siteName} - Leading Academic & Medical Conferences`;
 
   const metaDescription = siteSettings?.seo?.metaDescription || siteDescription;
-
-  const siteNameGoogle = siteSettings?.seo?.siteName || siteName;
 
   const keywords = siteSettings?.seo?.keywords?.join(', ') ||
     "conferences, medical conferences, academic conferences, research, networking, professional development";
@@ -100,15 +97,6 @@ export async function generateMetadata(): Promise<Metadata> {
     verification: {
       google: 'your-google-verification-code', // Add your actual verification code
     },
-    other: {
-    'application/ld+json': JSON.stringify({
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": `${siteNameGoogle}`,
-      "alternateName": "NEC Conferences",
-      "url": "https://nursingeducationconferences.info/"
-    })
-  }
   };
 }
 
@@ -124,8 +112,8 @@ export default async function RootLayout({
   try {
     // Run connection test and site settings fetch in parallel
     const [connectionResult, settingsResult] = await Promise.allSettled([
-      process.env.NODE_ENV === 'development' ? testSanityConnectionWithRetry(3) : Promise.resolve(true),
-      process.env.NODE_ENV === 'development' ? getSiteSettingsFresh() : getSiteSettingsSSR()
+      Promise.resolve(true),
+      getSiteSettingsSSR()
     ]);
 
     // Handle connection result
@@ -173,7 +161,7 @@ export default async function RootLayout({
                 )}
                 <CacheBuster />
                 <FaviconManager faviconUrl={faviconUrl} />
-
+                
                 {/* Header */}
                 <HeaderWrapper />
 
@@ -184,9 +172,9 @@ export default async function RootLayout({
 
                 {/* Footer */}
                 <Footer />
+
                 {/* Floating Chat Widget */}
                 <FloatingChat />
-
               </NavigationLoadingProvider>
             </ClientErrorBoundary>
           {/* </ErrorBoundary> Temporarily disabled due to dynamic import issues */}

@@ -102,33 +102,35 @@ const ImageSection: React.FC<ImageSectionProps> = ({ data: rawData, className = 
               {/* Centered Layout - Large Logo with Name Below */}
               <div className="flex flex-col items-center justify-center h-full p-3 md:p-8 bg-gradient-to-b from-white/95 to-white/90">
                 {/* Large Logo - Takes most of the space */}
-                {currentSlideData.link ? (
-                  <a
-                    href={currentSlideData.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="relative w-72 h-72 md:w-56 md:h-56 mb-2 md:mb-4 block transition-transform duration-300 hover:scale-105"
-                  >
-                    <Image
-                      src={currentSlideData.logo.asset.url}
-                      alt={currentSlideData.name}
-                      fill
-                      className="object-contain"
-                      sizes="(max-width: 768px) 288px, 224px"
-                      priority
-                    />
-                  </a>
-                ) : (
-                  <div className="relative w-72 h-72 md:w-56 md:h-56 mb-2 md:mb-4">
-                    <Image
-                      src={currentSlideData.logo.asset.url}
-                      alt={currentSlideData.name}
-                      fill
-                      className="object-contain"
-                      sizes="(max-width: 768px) 288px, 224px"
-                      priority
-                    />
-                  </div>
+                {currentSlideData.logo?.asset?.url && (
+                  currentSlideData.link ? (
+                    <a
+                      href={currentSlideData.link}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative w-72 h-72 md:w-56 md:h-56 mb-2 md:mb-4 block transition-transform duration-300 hover:scale-105"
+                    >
+                      <Image
+                        src={currentSlideData.logo.asset.url}
+                        alt={currentSlideData.name}
+                        fill
+                        className="object-contain"
+                        sizes="(max-width: 768px) 288px, 224px"
+                        priority
+                      />
+                    </a>
+                  ) : (
+                    <div className="relative w-72 h-72 md:w-56 md:h-56 mb-2 md:mb-4">
+                      <Image
+                        src={currentSlideData.logo.asset.url}
+                        alt={currentSlideData.name}
+                        fill
+                        className="object-contain"
+                        sizes="(max-width: 768px) 288px, 224px"
+                        priority
+                      />
+                    </div>
+                  )
                 )}
 
                 {/* Organization Name - Below Logo */}

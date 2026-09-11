@@ -1,27 +1,35 @@
-// lib/getAboutUs.js
+import { strapiGet, unwrapSingle, mediaUrl } from '@/app/lib/strapiClient';
 
-// src/app/sanity/getAboutUs.js
-// ✅ RIGHT: named import
-import { client } from './sanity/client';
-
-// Force About Us to come ONLY from type "about" (not aboutUsSection)
 export async function getAboutUsContent() {
-  const query = `*[_type == "about" && isActive == true][0]{
-    _id,
-    title,
-    description,
-    primaryBrandName,
-    secondaryBrandText,
-    brandTagline,
-    "imageUrl": image.asset->url,
-    "imageAlt": image.alt,
-    isActive,
-    // Scientific Program fields (moved to About)
-    showScientificProgramButton,
-    scientificProgramLabel,
-    "scientificProgramPdfUrl": scientificProgramPdf.asset->url,
-    _createdAt,
-    _updatedAt
-  }`;
-  return client.fetch(query);
+  try {
+    const [aboutRes, sciRes] = await Promise.allSettled([
+      strapiGet('about', { populate: '*' }),
+      strapiGet('scientific-program-setting', { populate: '*' }),
+    ]);
+
+    const raw = aboutRes.status === 'fulfilled' ? unwrapSingle(aboutRes.value) : null;
+    if (!raw) return null;
+
+    const sciRaw = sciRes.status === 'fulfilled' ? unwrapSingle(sciRes.value) : null;
+    const sciPdfUrl = sciRaw?.active && sciRaw?.pdfFile ? mediaUrl(sciRaw.pdfFile) : null;
+
+    return {
+      _id: raw.documentId,
+      title: raw.title || null,
+      description: raw.description || null,
+      primaryBrandName: raw.primaryBrandName || null,
+      secondaryBrandText: raw.secondaryBrandText || null,
+      brandTagline: null,
+      imageUrl: mediaUrl(raw.backgroundImage),
+      imageAlt: raw.backgroundImage?.alternativeText || null,
+      isActive: true,
+      showScientificProgramButton: raw.showScientificProgramButton ?? false,
+      scientificProgramLabel: raw.scientificProgramLabel || 'Scientific Program',
+      scientificProgramPdfUrl: sciPdfUrl,
+      highlights: raw.highlights || [],
+    };
+  } catch (error) {
+    console.error('Error fetching about us content:', error);
+    return null;
+  }
 }

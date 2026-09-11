@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeClient } from '@/app/sanity/client';
+import { strapiGet, unwrapList } from '@/app/lib/strapiClient';
 import { sendEmail } from '@/app/lib/emailService';
-import { getEmailConfig } from '@/app/utils/paymentReceiptEmailer';
 
 interface CreateOrderRequest {
   amount: string;
@@ -63,20 +62,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate registration exists via writeClient
-    console.log('🔍 Validating registration exists before creating PayPal order...');
+    // Validate registration exists in Strapi
     try {
-      const existing = await writeClient.fetch(
-        `*[_type == "conferenceRegistration" && (registrationId == $id || paypalOrderId == $id || razorpayOrderId == $id)][0]{ _id, registrationId, paymentStatus }`,
-        { id: registrationId }
-      );
-      if (!existing) {
+      const regRes = await strapiGet('conference-registrations', {
+        'filters[$or][0][registrationId][$eq]': registrationId,
+        'filters[$or][1][razorpayOrderId][$eq]': registrationId,
+        'filters[$or][2][paypalOrderId][$eq]': registrationId,
+        'pagination[limit]': '1',
+      });
+      if (!unwrapList(regRes).length) {
         return NextResponse.json(
           { error: 'Registration not found', message: 'Please complete the registration form before proceeding to payment', registrationId },
           { status: 404 }
         );
       }
-      console.log('✅ Registration validated:', existing.registrationId);
     } catch (validationError) {
       console.warn('⚠️ Registration validation warning, continuing:', validationError);
     }
@@ -98,7 +97,7 @@ export async function POST(request: NextRequest) {
         },
       ],
       application_context: {
-        brand_name: 'Cardiology Conference',
+        brand_name: 'Business Conferences',
         landing_page: 'NO_PREFERENCE',
         user_action: 'PAY_NOW',
         return_url: `${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/registration/success`,
@@ -118,50 +117,41 @@ export async function POST(request: NextRequest) {
 
     const result = await response.json();
     if (!response.ok) {
-      console.error('❌ PayPal order creation failed:', result);
       return NextResponse.json({ error: 'Failed to create PayPal order', details: result }, { status: response.status });
     }
 
     const paypalOrderId = result.id;
     console.log('✅ PayPal order created:', paypalOrderId);
 
-    // Patch registration with paypalOrderId; registrationId stays stable
-    try {
-      const reg = await writeClient.fetch(
-        `*[_type == "conferenceRegistration" && (registrationId == $id || paypalOrderId == $id)][0]{ _id }`,
-        { id: registrationId }
-      );
-      if (reg?._id) {
-        await writeClient
-          .patch(reg._id)
-          .set({
-            paypalOrderId: paypalOrderId,
-            paymentStatus: 'pending',
-            lastUpdated: new Date().toISOString(),
-          })
-          .commit();
-        console.log('✅ Registration patched with PayPal order ID:', paypalOrderId);
-      }
-
-      const sendOrderCreatedEmail = process.env.PAYPAL_ENVIRONMENT!=="sandbox";
-      if (sendOrderCreatedEmail) {
-        const email = await sendEmail({
-          from: process.env.SMTP_USER,
-          to: `${process.env.PAYMENT_MAIL_TO}`,
-          subject: 'PayPal Order Created',
-          html: getEmailContent(),
+    // Update registration with PayPal order ID if temp ID
+    if (registrationId.startsWith('TEMP-')) {
+      try {
+        await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/registration/update-paypal-id`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ tempRegistrationId: registrationId, paypalOrderId, paymentStatus: 'pending' }),
         });
-        console.log('✅ Email sent successfully:', email);
+      } catch (e) {
+        console.warn('⚠️ Failed to update registration with PayPal ID:', e);
       }
-    } catch (patchError) {
-      console.warn('⚠️ Failed to patch registration with PayPal order ID:', patchError);
     }
 
+    const sendOrderCreatedEmail = process.env.PAYPAL_ENVIRONMENT!=="sandbox";
+    if (sendOrderCreatedEmail) {
+      const email = await sendEmail({
+        from: process.env.SMTP_USER,
+        to: `${process.env.PAYMENT_MAIL_TO}`,
+        subject: 'PayPal Order Created',
+        html: getEmailContent(),
+      });
+      console.log('✅ Email sent successfully:', email);
+    }
+        
     return NextResponse.json({
       success: true,
       orderId: paypalOrderId,
       status: result.status,
-      registrationId, // stable original registration ID
+      registrationId: registrationId,  // stable original ID — never the PayPal order ID
       links: result.links,
       timestamp: new Date().toISOString(),
     });
@@ -176,13 +166,15 @@ export async function POST(request: NextRequest) {
 
 export async function GET() {
   const clientId = process.env.PAYPAL_CLIENT_ID || process.env.NEXT_PUBLIC_PAYPAL_CLIENT_ID;
+  const environment = process.env.PAYPAL_ENVIRONMENT || 'sandbox';
   return NextResponse.json({
     message: 'PayPal Create Order API',
-    environment: process.env.PAYPAL_ENVIRONMENT || 'sandbox',
+    environment,
     configured: { clientId: !!clientId },
     baseUrl: getPayPalBaseUrl(),
   });
 }
+
 function getEmailContent(): string {
   return `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; color: #333;">
                       <div style="text-align: center; padding: 20px 0;">
@@ -208,4 +200,5 @@ function getEmailContent(): string {
                       </div>
                   </div>`
 }
+
 

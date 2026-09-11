@@ -5,7 +5,7 @@ import { getConferencesRedirectUrl } from '../getConferencesRedirect';
 export const metadata: Metadata = {
   title: 'Conferences | Intelli Global Conferences',
   description: 'Explore our upcoming conferences and events.',
-  keywords: ['conferences', 'nursing conferences', 'healthcare events'],
+  keywords: ['conferences', 'Business conferences', 'healthcare events'],
 };
 
 export default async function ConferencesPage() {

@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { getSiteSettings, getImageUrl, getFullBrandName, type SiteSettings } from '../getSiteSettings';
+import { getSiteSettings, getImageUrl, getFullBrandName, type SiteSettings } from '../helpers/getSiteSettings';
 import { shouldShowPastConferencesInMenu } from '../getPastConferencesRedirect';
 
 export default function Header() {
@@ -16,7 +16,8 @@ export default function Header() {
     const fetchSettings = async () => {
       try {
         setIsLoading(true);
-        const settings = await getSiteSettings();
+        const response = await fetch('/api/site-settings');
+        const settings = await response.json();
         setSiteSettings(settings);
       } catch (err) {
         console.error('Failed to fetch site settings:', err);
@@ -277,8 +278,8 @@ export default function Header() {
             <Link href="/brochure" className="text-gray-700 hover:text-orange-600 font-medium transition-colors">
               Brochure Download
             </Link>
-            <Link href="/sponsorship" className="text-gray-700 hover:text-orange-600 font-medium transition-colors">
-              Sponsorship
+            <Link href="/sponsorship-exhibitor" className="text-gray-700 hover:text-orange-600 font-medium transition-colors">
+              Sponsorship/Exhibitor
             </Link>
             {siteSettings?.journal?.showJournal && (
               <Link href="/journal" className="text-gray-700 hover:text-orange-600 font-medium transition-colors">
@@ -360,7 +361,7 @@ export default function Header() {
                 Brochure Download
               </Link>
               <Link
-                href="/sponsorship"
+                href="/sponsorship-exhibitor"
                 className="block px-3 py-3 text-gray-700 hover:text-orange-600 font-medium hover:bg-gray-100 rounded-lg transition-colors"
                 onClick={() => setIsMenuOpen(false)}
               >

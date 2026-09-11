@@ -1,6 +1,6 @@
-import { getSiteSettings } from '../getSiteSettings';
-import { PortableText } from '@portabletext/react';
+import { getSiteSettings } from '../helpers/getSiteSettings';
 import Link from 'next/link';
+import { renderRichText } from '../lib/renderRichText';
 
 export default async function PrivacyPage() {
   let siteSettings = null;
@@ -31,10 +31,8 @@ export default async function PrivacyPage() {
 
           {/* Content */}
           <div className="bg-white rounded-2xl shadow-lg p-8 md:p-12">
-            {privacyContent && privacyContent.length > 0 ? (
-              <div className="prose prose-lg max-w-none">
-                <PortableText value={privacyContent} />
-              </div>
+            {privacyContent ? (
+              <div className="prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderRichText(privacyContent) }} />
             ) : (
               <div className="text-center py-12">
                 <div className="text-gray-400 mb-4">

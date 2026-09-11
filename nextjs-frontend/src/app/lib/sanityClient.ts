@@ -1,11 +1,11 @@
-import { createClient } from '@sanity/client'
+﻿import { createClient } from '@sanity/client'
 
 // Central safe factory used across the app.
 // Provide safe defaults so build never crashes due to empty envs.
 const projectId =
   process.env.NEXT_PUBLIC_SANITY_PROJECT_ID ||
   process.env.SANITY_PROJECT_ID ||
-  'zt8218vh'
+  'g9p75gee'
 const dataset =
   process.env.NEXT_PUBLIC_SANITY_DATASET ||
   process.env.SANITY_DATASET ||

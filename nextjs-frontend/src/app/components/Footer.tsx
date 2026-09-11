@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { getSiteSettings, getSiteSettingsFresh, getImageUrl, getFullBrandName } from '../getSiteSettings';
+import { getSiteSettings, getSiteSettingsFresh, getImageUrl, getFullBrandName } from '../helpers/getSiteSettings';
 import { shouldShowPastConferencesInMenu } from '../getPastConferencesRedirect';
 
 export default async function Footer() {
@@ -72,6 +72,7 @@ export default async function Footer() {
 
 
 
+
       {/* Main Footer Content - ULTRA COMPACT */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
@@ -103,7 +104,7 @@ export default async function Footer() {
                     <div className="w-12 h-12 sm:w-16 sm:h-16 bg-gradient-to-r from-blue-600 to-purple-600 rounded-lg flex items-center justify-center mr-3">
                       <span className="text-white font-bold text-lg sm:text-xl">IGC</span>
                     </div>
-                    <h2 className="text-xl sm:text-2xl font-bold">Nursing Conference 2026</h2>
+                    <h2 className="text-xl sm:text-2xl font-bold">Business Conference 2027</h2>
                   </div>
                 )}
               </div>
@@ -205,7 +206,7 @@ export default async function Footer() {
               {showPastConferences && (
                 <li><a href="https://www.intelliglobalconferences.com/past-conferences" target="_blank" rel="noopener noreferrer" className="text-white font-medium hover:text-orange-400 transition-colors">Past Conferences</a></li>
               )}
-              <li><Link href="/sponsorship" className="text-white font-medium hover:text-orange-400 transition-colors">Sponsorship</Link></li>
+              <li><Link href="/sponsorship-exhibitor" className="text-white font-medium hover:text-orange-400 transition-colors">Sponsorship</Link></li>
               <li><Link href="/cancellation-policy" className="text-white font-medium hover:text-orange-400 transition-colors">Cancellation Policy</Link></li>
               <li><Link href="/contact" className="text-white font-medium hover:text-orange-400 transition-colors">Contact Us</Link></li>
             </ul>
@@ -278,7 +279,7 @@ export default async function Footer() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3">
           <div className="flex flex-col md:flex-row justify-between items-center">
             <p className="text-gray-400 text-sm">
-              ©2025 Copyright {getFullBrandName(siteSettings)}. All Rights Reserved.
+              ©2027 Copyright {getFullBrandName(siteSettings)}. All Rights Reserved.
             </p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <Link href="/privacy" className="text-gray-400 hover:text-white text-sm transition-colors">

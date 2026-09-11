@@ -1,20 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeClient, client } from '@/app/sanity/client';
+import { strapiGet, strapiPut, strapiUploadBuffer, unwrapList } from '@/app/lib/strapiClient';
 
 interface PaymentWorkflowRequest {
   registrationId: string;
   paymentData: {
-    transactionId?: string;
-    orderId?: string;
+    transactionId: string;
+    orderId: string;
     amount: string;
     currency: string;
     capturedAt: string;
     paymentMethod: string;
-    // Razorpay aliases
-    paymentId?: string;
-    paymentOrderId?: string;
-    razorpay_payment_id?: string;
-    razorpay_order_id?: string;
   };
   customerEmail?: string;
   autoSendEmail?: boolean;
@@ -34,87 +29,64 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Normalise payment IDs across PayPal and Razorpay shapes
-    const transactionId = paymentData.transactionId || paymentData.paymentId || paymentData.razorpay_payment_id || 'N/A';
-    const orderId       = paymentData.orderId || paymentData.paymentOrderId || paymentData.razorpay_order_id || 'N/A';
-
-    console.log('📋 Processing payment workflow for:', { registrationId, transactionId, amount: paymentData.amount, currency: paymentData.currency });
-
-    // Step 1: Find registration — OR across registrationId / paypalOrderId / razorpayOrderId
+    // Step 1: Find registration
     console.log('🔍 Step 1: Fetching registration details...');
-    const registration = await client.fetch(
-      `*[_type == "conferenceRegistration" && (registrationId == $id || paypalOrderId == $id || razorpayOrderId == $id)][0]{
-        _id,
-        registrationId,
-        personalDetails,
-        selectedRegistrationName,
-        sponsorType,
-        accommodationType,
-        accommodationNights,
-        checkInDate,
-        checkOutDate,
-        numberOfParticipants,
-        numberOfAccompanyingPersons,
-        pricing,
-        paymentStatus,
-        registrationDate,
-        paypalOrderId,
-        razorpayOrderId
-      }`,
-      { id: registrationId }
-    );
+    const regRes = await strapiGet('conference-registrations', {
+      'filters[$or][0][registrationId][$eq]': registrationId,
+      'filters[$or][1][paypalOrderId][$eq]': registrationId,
+      'pagination[limit]': '1',
+      'populate': '*',
+    });
+    const list = unwrapList(regRes);
 
-    if (!registration) {
-      console.error('❌ Registration not found for ID:', registrationId);
+    if (!list.length) {
       return NextResponse.json(
         { success: false, error: 'Registration not found', searchedId: registrationId },
         { status: 404 }
       );
     }
 
-    console.log('✅ Registration found:', registration._id);
+    const registration = list[0];
+    console.log('✅ Registration found:', registration.documentId);
 
-    // Step 2: Update payment details + pricing fields
+    // Step 2: Update payment details
     console.log('💾 Step 2: Updating registration with payment details...');
-    await writeClient
-      .patch(registration._id)
-      .set({
+    await strapiPut(`conference-registrations/${registration.documentId}`, {
+      data: {
         paymentStatus: 'completed',
         paymentMethod: paymentData.paymentMethod,
-        paypalTransactionId: transactionId,
-        paypalOrderId: orderId,
+        paypalTransactionId: paymentData.transactionId,
+        paypalOrderId: paymentData.orderId,
         paidAmount: parseFloat(paymentData.amount),
         paidCurrency: paymentData.currency,
-        'pricing.currency': paymentData.currency,
-        'pricing.totalPrice': parseFloat(paymentData.amount),
         paymentCapturedAt: paymentData.capturedAt,
         paymentCompletedAt: new Date().toISOString(),
         lastUpdated: new Date().toISOString(),
         webhookProcessed: true,
-      })
-      .commit();
+      },
+    });
 
-    console.log('✅ Registration updated with payment details');
-
-    // Step 3: Generate PDF receipt
-    console.log('📄 Step 3: Generating PDF receipt...');
-    let pdfBuffer: Buffer | null = null;
+    // Step 3: Generate PDF, upload to Strapi (→ R2), send email
     let pdfGenerated = false;
     let pdfSize = 0;
+    let emailSent = false;
+    let emailError: string | null = null;
+    let messageId: string | null = null;
+    let pdfMediaId: number | null = null;
 
     try {
-      const { generateUnifiedReceiptPDF } = require('@/app/utils/paymentReceiptEmailer');
+      const { generateUnifiedReceiptPDF } = await import('@/app/utils/paymentReceiptEmailer');
 
       const unifiedReg = {
         registrationId: registration.registrationId,
-        _id: registration._id,
-        fullName: registration.personalDetails?.firstName && registration.personalDetails?.lastName
-          ? `${registration.personalDetails.title ? registration.personalDetails.title + ' ' : ''}${registration.personalDetails.firstName} ${registration.personalDetails.lastName}`.trim()
-          : 'N/A',
-        email: registration.personalDetails?.email || 'N/A',
-        phoneNumber: registration.personalDetails?.phoneNumber || 'N/A',
-        country: registration.personalDetails?.country || 'N/A',
-        address: registration.personalDetails?.fullPostalAddress || 'N/A',
+        _id: registration.documentId,
+        fullName: registration.firstName && registration.lastName
+          ? `${registration.firstName} ${registration.lastName}`
+          : (registration.fullName || 'N/A'),
+        email: registration.email || 'N/A',
+        phoneNumber: registration.phoneNumber || 'N/A',
+        country: registration.country || 'N/A',
+        address: registration.fullPostalAddress || 'N/A',
         registrationType: registration.selectedRegistrationName || 'Regular Registration',
         sponsorType: registration.sponsorType,
         accommodationType: registration.accommodationType,
@@ -123,58 +95,43 @@ export async function POST(request: NextRequest) {
         numberOfAccompanyingPersons: registration.numberOfAccompanyingPersons || 0,
         checkInDate: registration.checkInDate,
         checkOutDate: registration.checkOutDate,
-        pricing: registration.pricing,
-        personalDetails: registration.personalDetails,
+        pricing: {
+          totalPrice: registration.totalPrice,
+          currency: registration.currency,
+          registrationFee: registration.registrationFee,
+          accommodationFee: registration.accommodationFee,
+        },
       };
 
-      pdfBuffer = await generateUnifiedReceiptPDF(
-        { ...paymentData, transactionId, orderId },
-        unifiedReg
+      const pdfBuffer: Buffer = await generateUnifiedReceiptPDF(paymentData, unifiedReg);
+      pdfGenerated = true;
+      pdfSize = pdfBuffer.length;
+      console.log('✅ PDF generated, size:', pdfSize);
+
+      // Upload PDF to Strapi media library (stored in R2) and link to this registration
+      const filename = `Receipt_${registration.registrationId}_${Date.now()}.pdf`;
+      const uploaded = await strapiUploadBuffer(
+        pdfBuffer,
+        filename,
+        'application/pdf',
+        registration.documentId,
+        'api::conference-registration.conference-registration',
+        'pdfReceipt'
       );
-
-      if (pdfBuffer) {
-        pdfGenerated = true;
-        pdfSize = pdfBuffer.length;
-        console.log(`✅ PDF generated successfully: ${pdfSize} bytes`);
-      }
-    } catch (pdfError) {
-      console.error('❌ PDF generation failed:', pdfError);
+      pdfMediaId = uploaded?.id || null;
+      console.log('✅ PDF uploaded to Strapi media library, id:', pdfMediaId);
+    } catch (err) {
+      console.error('❌ PDF generation/upload error:', err instanceof Error ? err.message : err);
     }
-
-    // Step 4: Upload PDF to Sanity
-    let pdfUploaded = false;
-    let pdfAssetId: string | null = null;
-
-    if (pdfBuffer) {
-      console.log('📤 Step 4: Uploading PDF to Sanity CMS...');
-      try {
-        const { uploadPDFToSanity, updateRegistrationWithPDF } = require('@/app/utils/paymentReceiptEmailer');
-        const filename = `receipt_${registrationId}_${transactionId}_${Date.now()}.pdf`;
-        const pdfAsset = await uploadPDFToSanity(pdfBuffer, filename);
-        if (pdfAsset) {
-          const updateSuccess = await updateRegistrationWithPDF(registration._id, pdfAsset);
-          pdfUploaded = updateSuccess;
-          pdfAssetId = pdfAsset._id;
-          console.log(`✅ PDF uploaded to Sanity: ${pdfAsset._id}`);
-        }
-      } catch (uploadError) {
-        console.error('❌ PDF upload error:', uploadError);
-      }
-    }
-
-    // Step 5: Send email via direct require() — no HTTP round-trip
-    let emailSent = false;
-    let emailError: string | null = null;
-    let messageId: string | null = null;
 
     if (autoSendEmail) {
-      console.log('📧 Step 5: Sending email receipt...');
       try {
-        const { sendPaymentReceiptEmailWithRealData } = require('@/app/utils/paymentReceiptEmailer');
+        const { sendPaymentReceiptEmailWithRealData } = await import('@/app/utils/paymentReceiptEmailer');
+
         const emailResult = await sendPaymentReceiptEmailWithRealData(
-          { ...paymentData, transactionId, orderId },
+          paymentData,
           registration,
-          customerEmail || registration.personalDetails?.email
+          customerEmail || registration.email
         );
 
         if (emailResult.success) {
@@ -191,25 +148,13 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Step 6: Update workflow status
-    console.log('📊 Step 6: Updating registration with workflow results...');
-    await writeClient
-      .patch(registration._id)
-      .set({
-        receiptEmailSent: emailSent,
-        receiptEmailSentAt: emailSent ? new Date().toISOString() : null,
-        receiptEmailRecipient: customerEmail || registration.personalDetails?.email,
-        receiptEmailError: emailError,
-        pdfReceiptGenerated: pdfGenerated,
-        pdfReceiptSize: pdfSize,
-        pdfReceiptUploaded: pdfUploaded,
-        pdfReceiptAssetId: pdfAssetId,
-        workflowCompletedAt: new Date().toISOString(),
-        workflowStatus: 'completed',
-      })
-      .commit();
-
-    console.log('🎉 Payment workflow completed successfully');
+    // Step 4: Update workflow status
+    await strapiPut(`conference-registrations/${registration.documentId}`, {
+      receiptEmailSent: emailSent,
+      receiptEmailSentAt: emailSent ? new Date().toISOString() : null,
+      receiptEmailRecipient: customerEmail || registration.email,
+      pdfReceiptGenerated: pdfGenerated,
+    });
 
     return NextResponse.json({
       success: true,
@@ -217,21 +162,18 @@ export async function POST(request: NextRequest) {
       details: {
         registrationId,
         paymentStatus: 'completed',
-        transactionId,
-        orderId,
+        transactionId: paymentData.transactionId,
+        orderId: paymentData.orderId,
         amount: paymentData.amount,
         currency: paymentData.currency,
         pdfGenerated,
         pdfSize,
-        pdfUploaded,
-        pdfAssetId,
+        pdfMediaId,
         emailSent,
-        emailRecipient: customerEmail || registration.personalDetails?.email,
+        emailRecipient: customerEmail || registration.email,
         messageId,
         emailError,
         workflowCompletedAt: new Date().toISOString(),
-        registrationUpdated: true,
-        sanityRecordId: registration._id,
       },
     });
   } catch (error) {

@@ -1,11 +1,11 @@
-import { getSiteSettingsFresh } from '../getSiteSettings';
+import { getSiteSettingsFresh } from '../helpers/getSiteSettings';
 // import { PortableText } from '@portabletext/react';
 // import Link from 'next/link';
 import FAQClient from './FAQClient';
 
 interface FAQ {
   question: string;
-  answer: any[];
+  answer: any;
 }
 
 export default async function FAQsPage() {

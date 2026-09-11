@@ -111,8 +111,8 @@ export const STATIC_PRICING_PERIODS = [
     _id: 'early-bird-1',
     periodId: 'earlyBird',
     title: 'Early Bird Registration',
-    startDate: '2025-01-01T00:00:00Z',
-    endDate: '2025-04-26T23:59:59Z',
+    startDate: '2027-01-01T00:00:00Z',
+    endDate: '2027-04-26T23:59:59Z',
     isActive: true,
     displayOrder: 1
   },
@@ -120,8 +120,8 @@ export const STATIC_PRICING_PERIODS = [
     _id: 'next-round-1',
     periodId: 'nextRound',
     title: 'Mid Term Registration',
-    startDate: '2025-04-27T00:00:00Z',
-    endDate: '2025-07-22T23:59:59Z',
+    startDate: '2027-04-27T00:00:00Z',
+    endDate: '2027-07-22T23:59:59Z',
     isActive: true,
     displayOrder: 2
   },
@@ -129,8 +129,8 @@ export const STATIC_PRICING_PERIODS = [
     _id: 'spot-1',
     periodId: 'spotRegistration',
     title: 'Onspot Registration',
-    startDate: '2025-07-23T00:00:00Z',
-    endDate: '2025-12-31T23:59:59Z',
+    startDate: '2027-07-23T00:00:00Z',
+    endDate: '2027-12-31T23:59:59Z',
     isActive: true,
     displayOrder: 3
   }

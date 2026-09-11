@@ -53,6 +53,10 @@ const SpeakerCard: React.FC<SpeakerCardProps> = ({ speaker, onViewProfile }) => 
           {speaker.institution}
         </p>
 
+        <p className="text-gray-600 text-xs sm:text-sm mb-3 sm:mb-4 line-clamp-2">
+          {speaker.country}
+        </p>
+
         <button
           onClick={() => onViewProfile(speaker)}
           className="w-full bg-orange-500 hover:bg-orange-600 text-white py-1.5 sm:py-2 px-3 sm:px-4 rounded-lg transition-colors duration-300 text-xs sm:text-sm font-medium"

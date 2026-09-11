@@ -1,6 +1,6 @@
-import { getSiteSettings, getFullBrandName } from '../getSiteSettings';
-import { PortableText } from '@portabletext/react';
+import { getSiteSettings, getFullBrandName } from '../helpers/getSiteSettings';
 import Link from 'next/link';
+import { renderRichText } from '../lib/renderRichText';
 
 export default async function TermsPage() {
   let siteSettings = null;
@@ -31,10 +31,8 @@ export default async function TermsPage() {
 
           {/* Content */}
           <div className="bg-white rounded-2xl shadow-lg p-8 md:p-12">
-            {termsContent && termsContent.length > 0 ? (
-              <div className="prose prose-lg max-w-none">
-                <PortableText value={termsContent} />
-              </div>
+            {termsContent ? (
+              <div className="prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderRichText(termsContent) }} />
             ) : (
               <div className="text-center py-12">
                 <div className="text-gray-400 mb-4">

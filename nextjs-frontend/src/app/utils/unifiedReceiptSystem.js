@@ -93,7 +93,7 @@ async function generateUnifiedReceiptPDF(paymentData, registrationData, footerLo
     
     doc.setFontSize(16);
     doc.setTextColor(...secondaryColor);
-    doc.text('International Nursing Conference 2025', pageWidth / 2, yPosition, { align: 'center' });
+    doc.text('International Business Conference 2027', pageWidth / 2, yPosition, { align: 'center' });
     yPosition += 20;
     
     // Receipt details box
@@ -179,7 +179,7 @@ async function generateUnifiedReceiptPDF(paymentData, registrationData, footerLo
     yPosition = pageHeight - 40;
     doc.setFontSize(10);
     doc.setTextColor(128, 128, 128);
-    doc.text('Thank you for registering with International Nursing Conference 2025!', pageWidth / 2, yPosition, { align: 'center' });
+    doc.text('Thank you for registering with International Business Conference 2027!', pageWidth / 2, yPosition, { align: 'center' });
     doc.text('For questions, contact: contactus@intelliglobalconferences.com', pageWidth / 2, yPosition + 8, { align: 'center' });
     doc.text(`Generated on: ${new Date().toLocaleString()}`, pageWidth / 2, yPosition + 16, { align: 'center' });
     
@@ -229,7 +229,7 @@ async function sendUnifiedReceiptEmail(paymentData, registrationData, recipientE
     
     const mailOptions = {
       from: {
-        name: 'International Nursing Conference 2025',
+        name: 'International Business Conference 2027',
         address: process.env.SMTP_USER || 'contactus@intelliglobalconferences.com'
       },
       to: recipientEmail,
@@ -307,13 +307,13 @@ function generateEmailTemplate(paymentData, registrationData, participantName) {
       <div class="container">
         <div class="header">
           <h1>Payment Confirmation</h1>
-          <p>International Nursing Conference 2025</p>
+          <p>International Business Conference 2027</p>
         </div>
         
         <div class="content">
           <p>Dear ${participantName || 'Participant'},</p>
           
-          <p>Thank you for your payment! Your registration for the International Nursing Conference 2025 has been confirmed.</p>
+          <p>Thank you for your payment! Your registration for the International Business Conference 2027 has been confirmed.</p>
           
           <div class="highlight">
             <h3>Payment Details:</h3>
@@ -329,11 +329,11 @@ function generateEmailTemplate(paymentData, registrationData, participantName) {
           <p>We look forward to seeing you at the conference!</p>
           
           <p>Best regards,<br>
-          International Nursing Conference 2025 Team</p>
+          International Business Conference 2027 Team</p>
         </div>
         
         <div class="footer">
-          <p>© 2025 International Nursing Conference 2025</p>
+          <p>© 2027 International Business Conference 2027</p>
           <p>For questions, contact: contactus@intelliglobalconferences.com</p>
         </div>
       </div>

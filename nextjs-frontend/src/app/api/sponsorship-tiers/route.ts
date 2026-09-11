@@ -1,21 +1,17 @@
 import { NextResponse } from 'next/server';
-import { getSponsorshipTiers } from '../../getSponsorshipData';
+import { getSponsorshipTiers } from '@/app/helpers/getSponsorshipData';
 
 export async function GET() {
   try {
-    console.log('🔍 API: Fetching REAL-TIME sponsorship tiers from Sanity CMS...');
+    console.log('🔍 API: Fetching real-time sponsorship tiers from Strapi CMS...');
 
     const tiers = await getSponsorshipTiers();
 
-    console.log('📊 API: Real-time sponsorship tiers fetched:', tiers?.length || 0);
-    console.log('🔍 API: Tier names:', tiers?.map(t => t.name) || []);
+    console.log('📊 API: Sponsorship tiers fetched:', tiers?.length || 0);
 
-    // Create response with real-time data and appropriate caching headers
     const response = NextResponse.json(tiers || []);
-
-    // Set headers for real-time synchronization (5-second cache)
     response.headers.set('Cache-Control', 'public, max-age=5, stale-while-revalidate=10');
-    response.headers.set('X-Data-Source', tiers?.length > 0 ? 'sanity-cms' : 'fallback');
+    response.headers.set('X-Data-Source', tiers?.length > 0 ? 'strapi-cms' : 'fallback');
     response.headers.set('X-Last-Updated', new Date().toISOString());
 
     return response;

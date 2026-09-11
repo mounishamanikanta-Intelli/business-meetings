@@ -5,7 +5,7 @@ async function finalVerification() {
   try {
     // Test page accessibility
     console.log('1. Testing sponsor registration page...');
-    const pageResponse = await fetch('http://localhost:3000/sponsorship/register');
+    const pageResponse = await fetch('http://localhost:3000/sponsorship-exhibitor/register');
     
     if (pageResponse.ok) {
       console.log('✅ Sponsor Registration Page: WORKING');
@@ -31,7 +31,7 @@ async function finalVerification() {
     });
     
     // Test sponsorship tiers API
-    const tiersResponse = await fetch('http://localhost:3000/api/sponsorship-tiers');
+    const tiersResponse = await fetch('http://localhost:3000/api/sponsorship-exhibitor-tiers');
     const tiers = await tiersResponse.json();
     
     console.log('\n✅ SPONSORSHIP TIERS API: WORKING');
@@ -52,7 +52,7 @@ async function finalVerification() {
     console.log('✅ localStorage persistence: READY');
     console.log('✅ All API endpoints: RESPONDING');
     console.log('\n🚀 The sponsor registration page is now fully functional!');
-    console.log('🌐 Access at: http://localhost:3000/sponsorship/register');
+    console.log('🌐 Access at: http://localhost:3000/sponsorship-exhibitor/register');
     
   } catch (error) {
     console.error('❌ Verification failed:', error.message);

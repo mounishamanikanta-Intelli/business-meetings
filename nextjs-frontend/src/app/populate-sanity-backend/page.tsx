@@ -89,7 +89,7 @@ export default function PopulateSanityBackendPage() {
         </p>
         <ul style={{ margin: 0, paddingLeft: '20px' }}>
           <li><strong>Interested In Options</strong>: 4 presentation types (Oral/Poster, In-Person/Virtual)</li>
-          <li><strong>Track Names</strong>: 50+ nursing specialties</li>
+          <li><strong>Track Names</strong>: 50+ Business specialties</li>
           <li><strong>Target</strong>: Make these options editable through Sanity Studio</li>
         </ul>
       </div>

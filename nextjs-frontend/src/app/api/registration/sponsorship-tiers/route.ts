@@ -1,30 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { client } from '@/app/sanity/client';
+import { NextResponse } from 'next/server';
+import { strapiGet, unwrapList } from '@/app/lib/strapiClient';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    console.log('📝 Fetching sponsorship tiers...');
-
-    // Fetch sponsorship tiers from Sanity with multi-currency support
-    const query = `*[_type == "sponsorshipTiers"] | order(order asc) {
-      _id,
-      name,
-      slug,
-      price,
-      priceEUR,
-      priceGBP,
-      description,
-      benefits,
-      color,
-      active,
-      order,
-      featured
-    }`;
-
-    const tiers = await client.fetch(query);
-
-    console.log('✅ Sponsorship tiers fetched successfully:', tiers.length);
-
+    const res = await strapiGet('sponsorship-tiers', { sort: 'order:asc' });
+    const tiers = unwrapList(res);
     return NextResponse.json(tiers);
   } catch (error) {
     console.error('❌ Error fetching sponsorship tiers:', error);

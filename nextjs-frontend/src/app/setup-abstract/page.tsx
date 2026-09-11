@@ -77,7 +77,7 @@ export default function SetupAbstractPage() {
         <ul>
           <li>Creates an Abstract Settings document in Sanity</li>
           <li>Populates "Interested In Options" with 4 presentation types</li>
-          <li>Populates "Track Names" with 50+ nursing specialties</li>
+          <li>Populates "Track Names" with 50+ Business specialties</li>
           <li>Sets default page title, subtitle, and other settings</li>
         </ul>
         

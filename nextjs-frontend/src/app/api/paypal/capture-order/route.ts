@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeClient, client } from '@/app/sanity/client';
+import { strapiGet, strapiPost, strapiPut, unwrapList } from '@/app/lib/strapiClient';
 
 interface CaptureOrderRequest {
   orderId: string;
@@ -7,7 +7,7 @@ interface CaptureOrderRequest {
 }
 
 function getPayPalBaseUrl(): string {
-  const env = process.env.PAYPAL_ENVIRONMENT || process.env.NEXT_PUBLIC_PAYPAL_ENVIRONMENT || 'sandbox';
+  const env = process.env.PAYPAL_ENVIRONMENT || 'sandbox';
   return env === 'production' || env === 'live'
     ? 'https://api-m.paypal.com'
     : 'https://api-m.sandbox.paypal.com';
@@ -28,32 +28,52 @@ async function getPayPalAccessToken(): Promise<string | null> {
 }
 
 async function findRegistration(registrationId: string, orderId: string) {
-  const reg = await client.fetch(
-    `*[_type == "conferenceRegistration" && (registrationId == $regId || paypalOrderId == $orderId)][0]{
-      _id,
-      registrationId,
-      personalDetails,
-      selectedRegistrationName,
-      sponsorType,
-      accommodationType,
-      accommodationNights,
-      numberOfParticipants,
-      numberOfAccompanyingPersons,
-      checkInDate,
-      checkOutDate,
-      pricing,
-      paymentStatus
-    }`,
-    { regId: registrationId, orderId }
-  );
-  return reg || null;
+  const res = await strapiGet('conference-registrations', {
+    'filters[$or][0][registrationId][$eq]': registrationId,
+    'filters[$or][1][paypalOrderId][$eq]': orderId,
+    'pagination[limit]': '1',
+    populate: '*',
+  });
+  return unwrapList(res)[0] || null;
+}
+
+async function createFallbackRegistration(paypalOrderId: string, amount: string, currency: string) {
+  try {
+    const recoveryId = `RECOVERY-${paypalOrderId}`;
+    const result: any = await strapiPost('conference-registrations', {
+      registrationId: recoveryId,
+      paypalOrderId,
+      title: 'N/A',
+      firstName: 'RECOVERY',
+      lastName: 'ORDER',
+      fullName: 'RECOVERY ORDER',
+      email: 'support@intelliglobalconferences.com',
+      phoneNumber: 'Contact support',
+      country: 'Contact support',
+      fullPostalAddress: 'Contact support for customer details',
+      selectedRegistrationName: 'Recovery Order - Contact Support',
+      numberOfParticipants: 1,
+      registrationFee: parseFloat(amount),
+      accommodationFee: 0,
+      totalPrice: parseFloat(amount),
+      currency: currency || 'USD',
+      paymentStatus: 'pending',
+      registrationDate: new Date().toISOString(),
+    });
+    const docId = result?.data?.documentId || result?.documentId || '';
+    return {
+      documentId: docId,
+      registrationId: recoveryId,
+      email: 'support@intelliglobalconferences.com',
+    };
+  } catch (error) {
+    console.error('❌ Error creating fallback registration:', error);
+    return null;
+  }
 }
 
 export async function POST(request: NextRequest) {
   try {
-    const env = process.env.PAYPAL_ENVIRONMENT || 'sandbox';
-    console.log(`💰 Capturing PayPal payment (${env})...`);
-
     const body: CaptureOrderRequest = await request.json();
     const { orderId, registrationId } = body;
 
@@ -77,7 +97,6 @@ export async function POST(request: NextRequest) {
 
     const result = await captureResponse.json();
     if (!captureResponse.ok) {
-      console.error('❌ PayPal order capture failed:', result);
       return NextResponse.json({ error: 'Failed to capture PayPal payment', details: result }, { status: captureResponse.status });
     }
 
@@ -86,74 +105,54 @@ export async function POST(request: NextRequest) {
     const amount = capture?.amount?.value;
     const currency = capture?.amount?.currency_code;
     const status = capture?.status;
-
-    console.log(`✅ PayPal payment captured:`, { orderId, transactionId, amount, currency });
+    console.log('✅ PayPal payment captured:', { orderId, transactionId, amount, currency });
 
     // Find registration record
     let registrationRecord = await findRegistration(registrationId, orderId);
     let actualRegistrationId = registrationId;
 
     if (!registrationRecord && result?.payer?.email_address) {
-      console.log('🔍 Searching for registration by payer email...');
-      const emailReg = await client.fetch(
-        `*[_type == "conferenceRegistration" && personalDetails.email == $email && paymentStatus == "pending"] | order(registrationDate desc)[0]{
-          _id,
-          registrationId,
-          personalDetails,
-          selectedRegistrationName,
-          sponsorType,
-          accommodationType,
-          accommodationNights,
-          numberOfParticipants,
-          numberOfAccompanyingPersons,
-          checkInDate,
-          checkOutDate,
-          pricing,
-          paymentStatus
-        }`,
-        { email: result.payer.email_address }
-      );
-      if (emailReg) {
-        registrationRecord = emailReg;
-        actualRegistrationId = emailReg.registrationId;
-        await writeClient
-          .patch(emailReg._id)
-          .set({ paypalOrderId: orderId, paymentStatus: 'processing', lastUpdated: new Date().toISOString() })
-          .commit();
-        console.log('✅ Registration found by payer email and linked to PayPal order');
+      // Try lookup by payer email
+      const emailRes = await strapiGet('conference-registrations', {
+        'filters[email][$eq]': result.payer.email_address,
+        'filters[paymentStatus][$eq]': 'pending',
+        'sort': 'registrationDate:desc',
+        'pagination[limit]': '1',
+        populate: '*',
+      });
+      const emailList = unwrapList(emailRes);
+      if (emailList.length) {
+        registrationRecord = emailList[0];
+        actualRegistrationId = registrationRecord.registrationId;
+        await strapiPut(`conference-registrations/${registrationRecord.documentId}`, {
+          paypalOrderId: orderId, paymentStatus: 'processing', lastUpdated: new Date().toISOString(),
+        });
       }
     }
 
     if (!registrationRecord) {
-      throw new Error(`Registration not found for ID: ${registrationId} or Order: ${orderId}`);
+      const fallback = await createFallbackRegistration(orderId, amount, currency);
+      if (!fallback) throw new Error(`Registration not found for ID: ${registrationId}`);
+      registrationRecord = fallback;
+      actualRegistrationId = fallback.registrationId;
     }
 
-    actualRegistrationId = registrationRecord.registrationId;
+    // Update registration with payment completion
+    await strapiPut(`conference-registrations/${registrationRecord.documentId}`, {
+      paymentStatus: 'completed',
+      paymentMethod: 'paypal',
+      paypalOrderId: orderId,
+      paypalTransactionId: transactionId,
+      paidAmount: parseFloat(amount || '0'),
+      paidCurrency: currency,
+      paymentCapturedAt: new Date().toISOString(),
+      lastUpdated: new Date().toISOString(),
+      webhookProcessed: true,
+    });
 
-    // Update registration with payment completion + pricing fields
-    await writeClient
-      .patch(registrationRecord._id)
-      .set({
-        paymentStatus: 'completed',
-        paymentMethod: 'paypal',
-        paypalOrderId: orderId,
-        paypalTransactionId: transactionId,
-        paidAmount: parseFloat(amount || '0'),
-        paidCurrency: currency,
-        'pricing.currency': currency,
-        'pricing.totalPrice': parseFloat(amount || '0'),
-        paymentCapturedAt: new Date().toISOString(),
-        paymentCompletedAt: new Date().toISOString(),
-        lastUpdated: new Date().toISOString(),
-        webhookProcessed: true,
-      })
-      .commit();
-
-    console.log('✅ Registration updated with payment completion');
-
-    // Send email receipt via direct require()
+    // Send email receipt
     try {
-      const { sendPaymentReceiptEmailWithRealData } = require('@/app/utils/paymentReceiptEmailer');
+      const { sendPaymentReceiptEmailWithRealData } = await import('@/app/utils/paymentReceiptEmailer');
       const emailPaymentData = {
         transactionId: transactionId || 'N/A',
         orderId: orderId || result.id || 'N/A',
@@ -166,15 +165,16 @@ export async function POST(request: NextRequest) {
       await sendPaymentReceiptEmailWithRealData(
         emailPaymentData,
         registrationRecord,
-        registrationRecord.personalDetails?.email
+        registrationRecord.email
       );
-      console.log('✅ Email receipt sent for:', registrationRecord.personalDetails?.email);
-    } catch (emailError: any) {
-      console.error('❌ Email receipt error (non-fatal):', emailError.message);
+    } catch (emailError) {
+      console.error('❌ Email receipt error (non-fatal):', emailError);
     }
 
+    // Use the stable registrationId from the record, not actualRegistrationId (which may be PayPal order ID for recovery records)
+    const stableRegistrationId = registrationRecord.registrationId || actualRegistrationId;
     const successUrl =
-      `/registration/success?registration_id=${actualRegistrationId}` +
+      `/registration/success?registration_id=${stableRegistrationId}` +
       `&transaction_id=${transactionId}&order_id=${orderId}` +
       `&amount=${amount}&currency=${currency}&payment_method=PayPal` +
       `&status=completed&captured_at=${encodeURIComponent(new Date().toISOString())}`;

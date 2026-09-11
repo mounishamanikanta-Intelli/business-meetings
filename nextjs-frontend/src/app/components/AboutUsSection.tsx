@@ -79,8 +79,8 @@ export default function AboutUsSection() {
                         'Nursing');
                     const secondaryBrand = aboutUsData.secondaryBrandText ||
                       (aboutUsData.organizationBrandName ?
-                        aboutUsData.organizationBrandName.split(' ').slice(-1)[0] || 'Conference 2026' :
-                        'Conference 2026');
+                        aboutUsData.organizationBrandName.split(' ').slice(-1)[0] || 'Conference 2027' :
+                        'Conference 2027');
                     return `${primaryBrand} ${secondaryBrand}`;
                   })()}
                 </span>

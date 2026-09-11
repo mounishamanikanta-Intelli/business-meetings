@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { client } from '@/app/sanity/client';
+import { strapiGet, strapiPut, unwrapList } from '@/app/lib/strapiClient';
 import crypto from 'crypto';
 
 export async function POST(request: NextRequest) {
@@ -10,14 +10,9 @@ export async function POST(request: NextRequest) {
     const signature = request.headers.get('x-razorpay-signature');
 
     if (!signature) {
-      console.error('❌ Missing webhook signature');
-      return NextResponse.json(
-        { error: 'Missing webhook signature' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Missing webhook signature' }, { status: 400 });
     }
 
-    // Verify webhook signature
     const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET || 'your_webhook_secret';
     const expectedSignature = crypto
       .createHmac('sha256', webhookSecret)
@@ -25,98 +20,67 @@ export async function POST(request: NextRequest) {
       .digest('hex');
 
     if (expectedSignature !== signature) {
-      console.error('❌ Webhook signature verification failed');
-      return NextResponse.json(
-        { error: 'Invalid webhook signature' },
-        { status: 400 }
-      );
+      return NextResponse.json({ error: 'Invalid webhook signature' }, { status: 400 });
     }
-
-    console.log('✅ Webhook signature verified');
 
     const event = JSON.parse(body);
     const { event: eventType, payload } = event;
-
     console.log('📨 Webhook event type:', eventType);
 
     switch (eventType) {
       case 'payment.captured':
         await handlePaymentCaptured(payload.payment.entity);
         break;
-      
       case 'payment.failed':
         await handlePaymentFailed(payload.payment.entity);
         break;
-      
       case 'order.paid':
         await handleOrderPaid(payload.order.entity);
         break;
-      
       default:
         console.log('ℹ️ Unhandled webhook event type:', eventType);
     }
 
     return NextResponse.json({ success: true });
-
   } catch (error) {
     console.error('❌ Webhook processing error:', error);
-    
     return NextResponse.json(
-      { 
-        error: 'Webhook processing failed',
-        message: error instanceof Error ? error.message : 'Unknown error occurred',
-      },
+      { error: 'Webhook processing failed', message: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     );
   }
 }
 
+async function findRegistrationByRazorpayOrderId(orderId: string) {
+  const res = await strapiGet('conference-registrations', {
+    'filters[razorpayOrderId][$eq]': orderId,
+    'pagination[limit]': '1',
+  });
+  return unwrapList(res)[0] || null;
+}
+
 async function handlePaymentCaptured(payment: any) {
   try {
-    console.log('💰 Processing payment captured:', payment.id);
-
     const orderId = payment.order_id;
     const paymentId = payment.id;
-    const amount = payment.amount / 100; // Convert from paise to currency units
+    const amount = payment.amount / 100;
 
-    // Find registration by Razorpay order ID
-    const registration = await client.fetch(
-      `*[_type == "conferenceRegistration" && razorpayOrderId == $orderId][0]`,
-      { orderId }
-    );
+    const reg = await findRegistrationByRazorpayOrderId(orderId);
+    if (!reg) { console.error('❌ Registration not found for order:', orderId); return; }
 
-    if (!registration) {
-      console.error('❌ Registration not found for order:', orderId);
-      return;
-    }
-
-    // Update registration status
-    await client
-      .patch(registration._id)
-      .set({
+    await strapiPut(`conference-registrations/${reg.documentId}`, {
+      data: {
         paymentStatus: 'completed',
         paymentMethod: 'razorpay',
-        paymentId: paymentId,
+        paymentId,
         lastUpdated: new Date().toISOString(),
-        // CRITICAL: Use same field names as email template and PDF receipt
-        paymentCurrency: 'INR',                  // Razorpay is typically INR
-        paymentAmount: amount,                   // Same as paymentData.amount
-        transactionId: paymentId,                // Same as paymentData.transactionId
-        status: 'completed',                     // Same as paymentData.status
-        // Also update pricing for backward compatibility
-        'pricing.currency': 'INR',
-        'pricing.totalPrice': amount,
-      })
-      .commit();
-
-    console.log('✅ Registration payment status updated to completed:', registration.registrationId);
-
-    // Here you could also:
-    // - Send confirmation email
-    // - Generate registration certificate
-    // - Update inventory/capacity
-    // - Trigger other business logic
-
+        paymentCurrency: 'INR',
+        paymentAmount: amount,
+        transactionId: paymentId,
+        status: 'completed',
+      },
+    });
+    console.log('✅ Registration updated to completed:', reg.registrationId);
   } catch (error) {
     console.error('❌ Error handling payment captured:', error);
   }
@@ -124,41 +88,18 @@ async function handlePaymentCaptured(payment: any) {
 
 async function handlePaymentFailed(payment: any) {
   try {
-    console.log('❌ Processing payment failed:', payment.id);
+    const reg = await findRegistrationByRazorpayOrderId(payment.order_id);
+    if (!reg) return;
 
-    const orderId = payment.order_id;
-    const paymentId = payment.id;
-
-    // Find registration by Razorpay order ID
-    const registration = await client.fetch(
-      `*[_type == "conferenceRegistration" && razorpayOrderId == $orderId][0]`,
-      { orderId }
-    );
-
-    if (!registration) {
-      console.error('❌ Registration not found for order:', orderId);
-      return;
-    }
-
-    // Update registration status
-    await client
-      .patch(registration._id)
-      .set({
+    await strapiPut(`conference-registrations/${reg.documentId}`, {
+      data: {
         paymentStatus: 'failed',
-        paymentId: paymentId,
+        paymentId: payment.id,
         lastUpdated: new Date().toISOString(),
         notes: `Payment failed: ${payment.error_description || 'Unknown error'}`,
-      })
-      .commit();
-
-    console.log('❌ Registration payment status updated to failed:', registration.registrationId);
-
-    // Here you could also:
-    // - Send failure notification email
-    // - Log the failure reason
-    // - Trigger retry logic
-    // - Release reserved capacity
-
+      },
+    });
+    console.log('❌ Registration updated to failed:', reg.registrationId);
   } catch (error) {
     console.error('❌ Error handling payment failed:', error);
   }
@@ -166,40 +107,15 @@ async function handlePaymentFailed(payment: any) {
 
 async function handleOrderPaid(order: any) {
   try {
-    console.log('✅ Processing order paid:', order.id);
+    const reg = await findRegistrationByRazorpayOrderId(order.id);
+    if (!reg) return;
 
-    const orderId = order.id;
-    const amount = order.amount / 100; // Convert from paise to currency units
-
-    // Find registration by Razorpay order ID
-    const registration = await client.fetch(
-      `*[_type == "conferenceRegistration" && razorpayOrderId == $orderId][0]`,
-      { orderId }
-    );
-
-    if (!registration) {
-      console.error('❌ Registration not found for order:', orderId);
-      return;
+    if (reg.paymentStatus !== 'completed') {
+      await strapiPut(`conference-registrations/${reg.documentId}`, {
+        data: { paymentStatus: 'completed', lastUpdated: new Date().toISOString() },
+      });
+      console.log('✅ Registration confirmed completed:', reg.registrationId);
     }
-
-    // Ensure payment status is completed
-    if (registration.paymentStatus !== 'completed') {
-      await client
-        .patch(registration._id)
-        .set({
-          paymentStatus: 'completed',
-          lastUpdated: new Date().toISOString(),
-        })
-        .commit();
-
-      console.log('✅ Registration payment status confirmed as completed:', registration.registrationId);
-    }
-
-    // Here you could also:
-    // - Generate final confirmation
-    // - Update analytics
-    // - Trigger post-payment workflows
-
   } catch (error) {
     console.error('❌ Error handling order paid:', error);
   }

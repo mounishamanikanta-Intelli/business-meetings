@@ -234,7 +234,7 @@ export default function HeroSlideshow({ hero, about }: HeroSlideshowProps) {
                     textShadow: '0 2px 8px rgba(0,0,0,0.45)'
                   }}
                 >
-                  {hero?.conferenceDate || 'June 23-24, 2025'}
+                  {hero?.conferenceDate || 'June 23-24, 2027'}
                 </span>
               </div>
             </div>

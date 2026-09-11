@@ -272,8 +272,9 @@ async function updatePaymentRecordWithReceipt(recordId, receiptData) {
 async function fetchRegistrationComplete(registrationId) {
   try {
     console.log(`🔍 Fetching complete registration data for: ${registrationId}`);
-
+    
     const query = `*[_type == "conferenceRegistration" && ( registrationId == $registrationId ||
+    razorpayOrderId == $registrationId ||
     paypalOrderId == $registrationId
     )][0] {
       _id,

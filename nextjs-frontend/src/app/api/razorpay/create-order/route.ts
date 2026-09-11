@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Razorpay from 'razorpay';
-import { writeClient } from '@/app/sanity/client';
+import { strapiGet, strapiPut, unwrapList } from '@/app/lib/strapiClient';
 import { sendEmail } from '@/app/lib/emailService';
 
 interface CreateOrderRequest {
@@ -30,8 +30,8 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Amount must be greater than 0' }, { status: 400 });
     }
 
-    const keyId = process.env.RAZORPAY_KEY_ID;
-    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    const keyId = process.env.RAZORPAY_KEY_ID || '';
+    const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
 
     if (!keyId || !keySecret) {
       return NextResponse.json({ error: 'Razorpay credentials not configured' }, { status: 500 });
@@ -52,8 +52,6 @@ export async function POST(request: NextRequest) {
     const shortTimestamp = Date.now().toString().slice(-6);
     const receipt = `rcpt_${shortRegId}_${shortTimestamp}`;
 
-    console.log('🔷 Creating Razorpay order...', { amount, currency, registrationId });
-
     const order = await razorpay.orders.create({
       amount: amountInSmallestUnit,
       currency: currency.toUpperCase(),
@@ -63,30 +61,32 @@ export async function POST(request: NextRequest) {
         registrationId,
         customerEmail,
         customerName: customerName || 'Conference Participant',
-        purpose: 'International Cardiology Conference Registration',
+        purpose: 'International Business Conference Registration',
       },
     } as any);
 
     console.log('✅ Razorpay order created:', order.id);
 
-    // Store razorpayOrderId on the registration without replacing registrationId
+    // Store Razorpay order ID on the registration — never overwrite registrationId
     try {
-      const existing = await writeClient.fetch(
-        `*[_type == "conferenceRegistration" && (registrationId == $id || razorpayOrderId == $id)][0]{ _id }`,
-        { id: registrationId }
-      );
-      if (existing?._id) {
-        await writeClient
-          .patch(existing._id)
-          .set({
-            razorpayOrderId: order.id,
-            paymentStatus: 'pending',
-            paymentInitiatedAt: new Date().toISOString(),
-            lastUpdated: new Date().toISOString(),
-          })
-          .commit();
+      const regRes = await strapiGet('conference-registrations', {
+        'filters[$or][0][registrationId][$eq]': registrationId,
+        'filters[$or][1][razorpayOrderId][$eq]': registrationId,
+        'filters[$or][2][paypalOrderId][$eq]': registrationId,
+        'pagination[limit]': '1',
+      });
+      const list = unwrapList(regRes);
+      if (list.length) {
+        const reg = list[0];
+        await strapiPut(`conference-registrations/${reg.documentId}`, {
+          razorpayOrderId: order.id,
+          paymentStatus: 'pending',
+          paymentInitiatedAt: new Date().toISOString(),
+          lastUpdated: new Date().toISOString(),
+        });
         console.log('✅ Registration updated with Razorpay order ID:', order.id);
       }
+
       const sendOrderCreatedEmail = !process.env.RAZORPAY_KEY_ID?.includes('test');
       if (sendOrderCreatedEmail) {
         const email = await sendEmail({
@@ -100,6 +100,7 @@ export async function POST(request: NextRequest) {
     } catch (updateError) {
       console.warn('⚠️ Error updating registration with Razorpay order ID:', updateError);
     }
+    const finalRegistrationId = registrationId; // stable — never replaced
 
     return NextResponse.json({
       success: true,
@@ -112,18 +113,11 @@ export async function POST(request: NextRequest) {
         created_at: order.created_at,
       },
       razorpayKeyId: keyId,
-      registrationId, // stable — never replaced with Razorpay order ID
+      registrationId: finalRegistrationId,
       customerDetails: { email: customerEmail, name: customerName || 'Conference Participant' },
     });
   } catch (error) {
     console.error('❌ Razorpay order creation failed:', error);
-
-    if (error instanceof Error) {
-      if (error.message.includes('Invalid key')) {
-        return NextResponse.json({ error: 'Invalid Razorpay credentials' }, { status: 401 });
-      }
-    }
-
     return NextResponse.json(
       { error: 'Failed to create Razorpay order', details: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }

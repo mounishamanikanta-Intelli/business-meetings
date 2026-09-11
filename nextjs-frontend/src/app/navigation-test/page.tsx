@@ -17,7 +17,7 @@ export default function NavigationTest() {
     { href: '/conferences', label: 'Conferences' },
     { href: '/speakers', label: 'Speakers' },
     { href: '/venue', label: 'Venue' },
-    { href: '/sponsorship', label: 'Sponsorship' },
+    { href: '/sponsorship-exhibitor', label: 'Sponsorship' },
     { href: '/past-conferences', label: 'Past Conferences' },
     { href: '/media-partners', label: 'Media Partners' },
     { href: '/submit-abstract', label: 'Submit Abstract' },

@@ -1,64 +1,46 @@
 import { NextResponse } from 'next/server';
-import { client } from '@/app/sanity/client';
+import { strapiGet, unwrapSingle } from '@/app/lib/strapiClient';
+import { withRedisCache, CACHE_KEYS } from '@/app/lib/redisCache';
+
+const CACHE_TTL = 3600; // 1 hour
+
+async function fetchAboutUs() {
+  const response = await strapiGet('about-us-section', { populate: '*' });
+  const raw = unwrapSingle(response);
+
+  if (!raw || !raw.isActive) return null;
+
+  return {
+    _id: raw.documentId,
+    title: raw.title,
+    content: raw.content,
+    primaryBrandName: raw.primaryBrandName,
+    secondaryBrandText: raw.secondaryBrandText,
+    brandTagline: raw.brandTagline,
+    organizationName: raw.organizationName,
+    organizationBrandName: raw.organizationBrandName,
+    showButton: raw.showButton,
+    buttonText: raw.buttonText,
+    buttonUrl: raw.buttonUrl,
+    isActive: raw.isActive,
+    _createdAt: raw.createdAt,
+    _updatedAt: raw.updatedAt,
+  };
+}
 
 export async function GET() {
   try {
-    console.log('📖 Fetching About Us section data from Sanity...');
-    
-    // Query for active About Us section (fetch both old and new fields for compatibility)
-    const query = `
-      *[_type == "aboutUsSection" && isActive == true][0]{
-        _id,
-        title,
-        content,
-        // Branding (legacy/compat)
-        primaryBrandName,
-        secondaryBrandText,
-        brandTagline,
-        organizationName,
-        organizationBrandName,
-        // Button fields
-        showButton,
-        buttonText,
-        buttonUrl,
-        isActive,
-        _createdAt,
-        _updatedAt
-      }
-    `;
+    const data = await withRedisCache(CACHE_KEYS.aboutUs, CACHE_TTL, fetchAboutUs);
 
-    const aboutUsData = await client.fetch(query);
-    
-    if (!aboutUsData) {
-      console.log('⚠️ No active About Us section found');
-      return NextResponse.json({
-        success: false,
-        data: null,
-        error: 'No About Us section found'
-      });
+    if (!data) {
+      return NextResponse.json({ success: false, data: null, error: 'No About Us section found' });
     }
 
-    console.log('✅ About Us section data fetched successfully');
-    
-    const response = NextResponse.json({
-      success: true,
-      data: aboutUsData
-    });
-
-    // Add cache-busting headers
-    response.headers.set('Cache-Control', 'no-cache, no-store, must-revalidate');
-    response.headers.set('Pragma', 'no-cache');
-    response.headers.set('Expires', '0');
-
-    return response;
+    return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error('❌ Error fetching About Us section:', error);
     return NextResponse.json(
-      {
-        success: false,
-        error: 'Failed to fetch About Us section data',
-        data: null
-      },
+      { success: false, error: 'Failed to fetch About Us section data', data: null },
       { status: 500 }
     );
   }

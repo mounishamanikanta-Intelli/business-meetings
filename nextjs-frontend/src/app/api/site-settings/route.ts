@@ -1,20 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getSiteSettings } from '../../getSiteSettings';
+import { getSiteSettings } from '@/app/helpers/getSiteSettings';
 
 export async function GET(_request: NextRequest) {
   try {
-    console.log('🔍 API: Fetching site settings for admin contact info...');
-    
+    console.log('🔍 API: Fetching site settings from Strapi...');
+
     const siteSettings = await getSiteSettings();
-    
+
     if (!siteSettings) {
-      console.log('⚠️ API: No site settings found');
-      return NextResponse.json({ error: 'Site settings not found' }, { status: 404 });
+      console.warn('⚠️ API: No site settings found, returning defaults');
+      return NextResponse.json({
+        _id: 'default',
+        brandName: '',
+        brandSecondary: '',
+      });
     }
 
     console.log('✅ API: Site settings fetched successfully');
-    console.log('📧 Contact info:', siteSettings.contactInfo);
-    
     return NextResponse.json(siteSettings);
   } catch (error) {
     console.error('❌ API: Error fetching site settings:', error);

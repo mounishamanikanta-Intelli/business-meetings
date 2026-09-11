@@ -3,7 +3,7 @@
 import React, { useState, memo, useRef, useEffect, use } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { type SiteSettings } from '../getSiteSettings';
+import { type SiteSettings } from '../helpers/getSiteSettings';
 import { shouldShowPastConferencesInMenu } from '../getPastConferencesRedirect';
 
 interface PosterPresentersSettings {
@@ -186,7 +186,7 @@ const HeaderClient = memo(function HeaderClient({ siteSettings }: HeaderClientPr
       }}
     >
       <Link
-        href="/conferences"
+        href="https://www.intelliglobalconferences.com/conferences/"
         className="block px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors flex items-center justify-between"
         onClick={handleDropdownLinkClick}
       >
@@ -213,11 +213,11 @@ const HeaderClient = memo(function HeaderClient({ siteSettings }: HeaderClientPr
         Speakers
       </Link>
       <Link
-        href="/sponsorship"
+        href="/sponsorship-exhibitor"
         className="block px-4 py-2 text-sm text-gray-700 hover:bg-orange-50 hover:text-orange-600 transition-colors"
         onClick={handleDropdownLinkClick}
       >
-        Sponsorship
+        Sponsorship/Exhibitor
       </Link>
       {showPastConferences && (
         <a
@@ -439,15 +439,6 @@ const HeaderClient = memo(function HeaderClient({ siteSettings }: HeaderClientPr
     console.log('🔄 HeaderClient: Starting initial fetch...');
     fetchPastConferencesVisibility();
 
-    // Set up periodic refresh every 5 seconds for faster updates during testing
-    console.log('⏰ HeaderClient: Setting up 5-second interval...');
-    const interval = setInterval(fetchPastConferencesVisibility, 5000);
-
-    // Cleanup interval on unmount
-    return () => {
-      console.log('🧹 HeaderClient: Cleaning up interval');
-      clearInterval(interval);
-    };
   }, []);
 
   return (
@@ -684,7 +675,7 @@ const HeaderClient = memo(function HeaderClient({ siteSettings }: HeaderClientPr
                   Speakers
                 </Link>
                 <Link
-                  href="/sponsorship"
+                  href="/sponsorship-exhibitor"
                   className="block px-3 py-2 text-sm text-gray-600 hover:text-orange-600 font-medium hover:bg-gray-100 rounded-lg transition-colors"
                   onClick={closeMenu}
                 >

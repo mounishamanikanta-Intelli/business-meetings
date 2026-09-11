@@ -48,7 +48,7 @@ notes: {
 ## 🧪 **Testing Instructions**
 
 ### Step 1: Access the Application
-1. Navigate to: http://localhost:3000/sponsorship/register
+1. Navigate to: http://localhost:3000/sponsorship-exhibitor/register
 2. Fill out the sponsorship registration form
 3. Select a conference and sponsorship tier
 

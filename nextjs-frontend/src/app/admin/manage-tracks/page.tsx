@@ -198,7 +198,7 @@ const ManageTracksPage: React.FC = () => {
           <div className="space-y-3 text-sm text-blue-800">
             <div className="flex items-start space-x-2">
               <span className="font-medium">1.</span>
-              <span>Use "Populate Default Tracks" to add the default set of nursing conference tracks</span>
+              <span>Use "Populate Default Tracks" to add the default set of Business conference tracks</span>
             </div>
             <div className="flex items-start space-x-2">
               <span className="font-medium">2.</span>

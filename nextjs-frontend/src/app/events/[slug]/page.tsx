@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getConferenceBySlug, getConferenceEvents } from "../../getconferences";
-import PortableTextRenderer from "../../components/PortableTextRenderer";
+import { renderRichText } from "../../lib/renderRichText";
 
 interface PageProps {
   params: Promise<{
@@ -150,9 +150,7 @@ export default async function EventDetailPage({ params }: PageProps) {
               {conference.description && (
                 <div className="mb-12">
                   <h2 className="text-3xl font-bold text-slate-900 mb-6">About This Conference</h2>
-                  <div className="prose prose-lg max-w-none text-slate-600">
-                    <PortableTextRenderer value={conference.description} />
-                  </div>
+                  <div className="prose prose-lg max-w-none text-slate-600" dangerouslySetInnerHTML={{ __html: renderRichText(conference.description) }} />
                 </div>
               )}
 

@@ -2,8 +2,8 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { PortableText } from '@portabletext/react';
 import { SpeakerGuidelines, SpeakerGuidelinesApiResponse } from '@/app/types/speakerGuidelines';
+import { renderRichText } from '@/app/lib/renderRichText';
 
 const SpeakerGuidelinesPage: React.FC = () => {
   const [guidelines, setGuidelines] = useState<SpeakerGuidelines | null>(null);
@@ -126,9 +126,9 @@ const SpeakerGuidelinesPage: React.FC = () => {
         {/* Introduction */}
         {guidelines.introduction && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 mb-8">
-            <div className="prose prose-lg max-w-none">
-              <PortableText value={guidelines.introduction} />
-            </div>
+            <div className="prose prose-lg max-w-none"
+              dangerouslySetInnerHTML={{ __html: renderRichText(guidelines.introduction) }}
+            />
           </div>
         )}
 
@@ -394,9 +394,9 @@ const SpeakerGuidelinesPage: React.FC = () => {
                 <span className="text-2xl mr-3">📝</span>
                 <h2 className="text-xl font-bold text-orange-900">Additional Notes</h2>
               </div>
-              <div className="prose prose-orange max-w-none">
-                <PortableText value={guidelines.additionalNotes} />
-              </div>
+              <div className="prose prose-orange max-w-none text-orange-900"
+                dangerouslySetInnerHTML={{ __html: renderRichText(guidelines.additionalNotes) }}
+              />
             </div>
           )}
         </div>
@@ -406,7 +406,7 @@ const SpeakerGuidelinesPage: React.FC = () => {
           <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg p-8 text-white">
             <h3 className="text-2xl font-bold mb-4">Ready to Present?</h3>
             <p className="text-orange-100 mb-6">
-              Submit your abstract and join our prestigious nursing conference
+              Submit your abstract and join our prestigious Business conference
             </p>
             <div className="space-x-4">
               <Link

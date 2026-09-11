@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { getSiteSettings, type SiteSettings } from '../getSiteSettings';
+import { getSiteSettings, type SiteSettings } from '../helpers/getSiteSettings';
 
 export default function TestJournalPage() {
   const [siteSettings, setSiteSettings] = useState<SiteSettings | null>(null);
@@ -10,7 +10,8 @@ export default function TestJournalPage() {
   useEffect(() => {
     const fetchSettings = async () => {
       try {
-        const settings = await getSiteSettings();
+        const response = await fetch('/api/site-settings');
+        const settings = await response.json();
         setSiteSettings(settings);
         console.log('Site Settings:', settings);
         console.log('Journal Settings:', settings?.journal);

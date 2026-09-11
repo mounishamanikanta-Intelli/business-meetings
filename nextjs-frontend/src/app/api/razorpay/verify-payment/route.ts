@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { writeClient } from '@/app/sanity/client';
+import { strapiGet, strapiPut, unwrapList } from '@/app/lib/strapiClient';
 
 interface VerifyPaymentRequest {
   razorpay_order_id: string;
@@ -37,51 +37,45 @@ export async function POST(request: NextRequest) {
 
     console.log('✅ Razorpay payment signature verified');
 
-    // Find registration — OR lookup on registrationId / razorpayOrderId
-    const registration = await writeClient.fetch(
-      `*[_type == "conferenceRegistration" && (registrationId == $id || razorpayOrderId == $orderId)][0]{
-        _id,
-        registrationId,
-        personalDetails,
-        paymentStatus
-      }`,
-      { id: registrationId, orderId: razorpay_order_id }
-    );
+    // Find registration in Strapi
+    const regRes = await strapiGet('conference-registrations', {
+      'filters[$or][0][registrationId][$eq]': registrationId,
+      'filters[$or][1][razorpayOrderId][$eq]': razorpay_order_id,
+      'pagination[limit]': '1',
+      populate: '*',
+    });
+    const list = unwrapList(regRes);
 
-    if (!registration) {
-      console.error('❌ Registration not found for ID:', registrationId);
+    if (!list.length) {
       return NextResponse.json({ error: 'Registration not found' }, { status: 404 });
     }
 
+    const registration = list[0];
+
     if (registration.paymentStatus === 'completed') {
-      console.log('⚠️ Payment already completed for registration:', registrationId);
       return NextResponse.json({ error: 'Payment already completed for this registration' }, { status: 400 });
     }
 
-    // Update registration with canonical payment fields
-    await writeClient
-      .patch(registration._id)
-      .set({
-        paymentStatus: 'completed',
-        paymentMethod: 'razorpay',
-        razorpayPaymentId: razorpay_payment_id,
-        razorpayOrderId: razorpay_order_id,
-        paidAmount: amount,
-        paidCurrency: currency,
-        'pricing.currency': currency,
-        'pricing.totalPrice': amount,
-        paymentDate: new Date().toISOString(),
-        webhookProcessed: true,
-        lastUpdated: new Date().toISOString(),
-      })
-      .commit();
+    // Update registration with payment details
+    await strapiPut(`conference-registrations/${registration.documentId}`, {
+      paymentStatus: 'completed',
+      paymentMethod: 'razorpay',
+      razorpayPaymentId: razorpay_payment_id,
+      razorpayOrderId: razorpay_order_id,
+      paidAmount: amount,
+      paidCurrency: currency,
+      paymentCapturedAt: new Date().toISOString(),
+      webhookProcessed: true,
+      lastUpdated: new Date().toISOString(),
+      status: 'confirmed',
+    });
 
-    console.log('✅ Registration updated with Razorpay payment details:', registration._id);
+    console.log('✅ Registration updated with Razorpay payment details');
 
     // Trigger complete-workflow for email + PDF
-    const customerEmail = registration.personalDetails?.email;
-    if (customerEmail) {
-      try {
+    try {
+      const customerEmail = registration.email;
+      if (customerEmail) {
         await fetch(`${process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000'}/api/payment/complete-workflow`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -99,9 +93,9 @@ export async function POST(request: NextRequest) {
           }),
         });
         console.log('✅ Complete-workflow triggered for Razorpay payment');
-      } catch (workflowError) {
-        console.error('❌ Complete-workflow error (non-fatal):', workflowError);
       }
+    } catch (workflowError) {
+      console.error('❌ Complete-workflow error (non-fatal):', workflowError);
     }
 
     return NextResponse.json({

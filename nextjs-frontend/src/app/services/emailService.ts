@@ -60,13 +60,22 @@ interface EmailData {
 function getEmailConfig(): EmailConfig {
   const config = {
     host: process.env.SMTP_HOST || 'smtp.hostinger.com',
-    port: parseInt(process.env.SMTP_PORT || '587'),
-    secure: process.env.SMTP_SECURE === 'true' || false,
-    user: process.env.SMTP_USER || 'accounts@intelliglobalconferences.com',
+    port: parseInt(process.env.SMTP_PORT || '465'),
+    secure: process.env.SMTP_SECURE === 'true' || true, // Default to true for port 465
+    user: process.env.SMTP_USER || 'contactus@intelliglobalconferences.com',
     pass: process.env.SMTP_PASS || '',
-    from: process.env.EMAIL_FROM || 'accounts@intelliglobalconferences.com',
+    from: process.env.FROM_EMAIL || process.env.SMTP_USER || 'contactus@intelliglobalconferences.com',
     fromName: process.env.EMAIL_FROM_NAME || 'Intelli Global Conferences'
   };
+
+  console.log('📧 SMTP Configuration Debug:');
+  console.log('   Host:', config.host);
+  console.log('   Port:', config.port);
+  console.log('   Secure:', config.secure);
+  console.log('   User:', config.user);
+  console.log('   Password:', config.pass ? '***CONFIGURED***' : '❌ MISSING');
+  console.log('   From:', config.from);
+  console.log('   From Name:', config.fromName);
 
   if (!config.pass) {
     console.warn('⚠️ SMTP password not configured - email sending will be disabled');
@@ -79,9 +88,9 @@ function getEmailConfig(): EmailConfig {
 /**
  * Create nodemailer transporter
  */
-function createTransporter() {
+async function createTransporter() {
   const config = getEmailConfig();
-  
+
   console.log('📧 Creating email transporter with config:', {
     host: config.host,
     port: config.port,
@@ -90,7 +99,8 @@ function createTransporter() {
     from: config.from
   });
 
-  return nodemailer.createTransport({
+  // Primary configuration
+  const primaryConfig = {
     host: config.host,
     port: config.port,
     secure: config.secure,
@@ -104,7 +114,41 @@ function createTransporter() {
     connectionTimeout: 60000,
     greetingTimeout: 30000,
     socketTimeout: 60000
-  });
+  };
+
+  const transporter = nodemailer.createTransport(primaryConfig);
+
+  // Test the connection
+  try {
+    console.log('🔄 Verifying SMTP connection...');
+    await transporter.verify();
+    console.log('✅ SMTP connection verified successfully');
+    return transporter;
+  } catch (error) {
+    console.error('❌ Primary SMTP configuration failed:', error.message);
+
+    // Try alternative configuration (port 587)
+    console.log('🔄 Trying alternative SMTP configuration (port 587)...');
+    const altConfig = {
+      ...primaryConfig,
+      port: 587,
+      secure: false
+    };
+
+    const altTransporter = nodemailer.createTransport(altConfig);
+
+    try {
+      await altTransporter.verify();
+      console.log('✅ Alternative SMTP configuration successful');
+      return altTransporter;
+    } catch (altError) {
+      console.error('❌ Alternative SMTP configuration also failed:', altError.message);
+
+      // Return the original transporter anyway - let the actual send attempt handle the error
+      console.log('⚠️ Returning primary transporter despite verification failure');
+      return transporter;
+    }
+  }
 }
 
 /**
@@ -121,7 +165,7 @@ function generateReceiptEmailHTML(data: EmailData): string {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Payment Receipt - International Nursing Conference 2025</title>
+    <title>Payment Receipt - International Business Conference 2027</title>
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -227,7 +271,7 @@ function generateReceiptEmailHTML(data: EmailData): string {
     <div class="container">
         <div class="header">
             <h1>Intelli Global Conferences</h1>
-            <p>Payment Receipt - International Nursing Conference 2025</p>
+            <p>Payment Receipt - International Business Conference 2027</p>
         </div>
         
         <div class="content">
@@ -384,7 +428,7 @@ function generateReceiptEmailHTML(data: EmailData): string {
         </div>
         
         <div class="footer">
-            <p>Thank you for registering for the International Nursing Conference 2025</p>
+            <p>Thank you for registering for the International Business Conference 2027</p>
             <p>This is an automated email. Please do not reply to this message.</p>
             <p>Generated on: ${new Date().toLocaleString()}</p>
         </div>
@@ -409,7 +453,7 @@ export async function sendPaymentReceiptEmail(data: EmailData): Promise<boolean>
       return false;
     }
 
-    const transporter = createTransporter();
+    const transporter = await createTransporter();
     const config = getEmailConfig();
     
     // Generate email content
@@ -422,7 +466,7 @@ export async function sendPaymentReceiptEmail(data: EmailData): Promise<boolean>
       to: data.recipientEmail,
       subject: subject,
       html: htmlContent,
-      text: `Payment Receipt - Registration Confirmed\n\nTransaction ID: ${data.paymentData.transactionId}\nRegistration ID: ${data.registrationData.registrationId}\nAmount: ${data.paymentData.currency} ${data.paymentData.amount}\n\nThank you for registering for the International Nursing Conference 2025!`
+      text: `Payment Receipt - Registration Confirmed\n\nTransaction ID: ${data.paymentData.transactionId}\nRegistration ID: ${data.registrationData.registrationId}\nAmount: ${data.paymentData.currency} ${data.paymentData.amount}\n\nThank you for registering for the International Business Conference 2027!`
     };
     
     console.log('📧 Sending email with options:', {

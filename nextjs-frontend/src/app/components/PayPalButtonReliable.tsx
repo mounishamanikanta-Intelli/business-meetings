@@ -116,14 +116,7 @@ export default function PayPalButtonReliable({
         throw new Error(data.error || 'Failed to create order');
       }
 
-      console.log('✅ PayPal order created:', data.orderId);
-
-      // Update registration ID if PayPal provided a new one
-      if (data.orderId && data.orderId !== currentRegistrationId) {
-        console.log('🔄 Updating registration ID from PayPal:', data.orderId);
-        setCurrentRegistrationId(data.orderId);
-        onRegistrationIdUpdate?.(data.orderId);
-      }
+      console.log('✅ PayPal order created:', data.orderId, '| Registration ID stays:', currentRegistrationId);
 
       setPaymentStatus({ 
         status: 'processing', 

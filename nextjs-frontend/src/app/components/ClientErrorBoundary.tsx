@@ -61,7 +61,7 @@ export default class ClientErrorBoundary extends Component<Props, State> {
               Try Again
             </button>
           </div>
-          {process.env.NODE_ENV === 'development' && this.state.error && (
+          {this.state.error && (
             <details className="mt-3">
               <summary className="text-xs text-red-600 cursor-pointer">Error Details</summary>
               <pre className="mt-1 text-xs text-red-600 bg-red-100 p-2 rounded overflow-auto">

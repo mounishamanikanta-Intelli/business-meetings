@@ -7,7 +7,7 @@ async function detailedTest() {
   try {
     // Test main page
     console.log('1. Testing sponsor registration page...');
-    const pageResponse = await makeRequest('http://localhost:3000/sponsorship/register');
+    const pageResponse = await makeRequest('http://localhost:3000/sponsorship-exhibitor/register');
     
     if (pageResponse.statusCode === 200) {
       console.log('✅ Sponsor registration page loads successfully');
@@ -49,9 +49,9 @@ async function detailedTest() {
     }
     
     // Test sponsorship tiers API
-    console.log('\n📡 Testing /api/sponsorship-tiers...');
+    console.log('\n📡 Testing /api/sponsorship-exhibitor-tiers...');
     try {
-      const tiersResponse = await makeRequest('http://localhost:3000/api/sponsorship-tiers');
+      const tiersResponse = await makeRequest('http://localhost:3000/api/sponsorship-exhibitor-tiers');
       
       if (tiersResponse.statusCode === 200) {
         console.log('✅ Sponsorship tiers API working');

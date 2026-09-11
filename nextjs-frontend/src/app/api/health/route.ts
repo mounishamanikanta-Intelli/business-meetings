@@ -1,65 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { testSanityConnection } from '../../sanity/client';
 
 export async function GET(_request: NextRequest) {
   try {
-    console.warn('🏥 Health check initiated...');
-    
-    // Test Sanity connection
-    const sanityConnected = await testSanityConnection();
-    
-    // Get current timestamp
-    const timestamp = new Date().toISOString();
-    
-    // Prepare health status
+    const strapiUrl = process.env.STRAPI_URL || 'http://localhost:1337';
+    let strapiConnected = false;
+
+    try {
+      const response = await fetch(`${strapiUrl}/api/site-setting`, {
+        headers: {
+          Authorization: `Bearer ${process.env.STRAPI_API_TOKEN || ''}`,
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+      strapiConnected = response.ok;
+    } catch {
+      strapiConnected = false;
+    }
+
     const healthStatus = {
-      status: sanityConnected ? 'healthy' : 'unhealthy',
-      timestamp,
+      status: strapiConnected ? 'healthy' : 'unhealthy',
+      timestamp: new Date().toISOString(),
       services: {
-        sanity: {
-          status: sanityConnected ? 'connected' : 'disconnected',
-          projectId: 'tq1qdk3m',
-          dataset: 'production',
-          apiVersion: '2023-05-03'
+        strapi: {
+          status: strapiConnected ? 'connected' : 'disconnected',
+          url: strapiUrl,
         },
         frontend: {
           status: 'running',
-          environment: process.env.NODE_ENV || 'unknown'
-        }
+          environment: process.env.NODE_ENV || 'unknown',
+        },
       },
       uptime: process.uptime(),
-      memory: process.memoryUsage()
+      memory: process.memoryUsage(),
     };
-    
-    console.warn('🏥 Health check completed:', healthStatus.status);
-    
+
     return NextResponse.json(healthStatus, {
-      status: sanityConnected ? 200 : 503,
+      status: strapiConnected ? 200 : 503,
       headers: {
         'Content-Type': 'application/json',
         'Cache-Control': 'no-cache, no-store, must-revalidate',
-        'Pragma': 'no-cache',
-        'Expires': '0'
-      }
+      },
     });
-    
   } catch (error) {
-    console.error('❌ Health check failed:', error);
-    
     return NextResponse.json({
       status: 'error',
       timestamp: new Date().toISOString(),
       error: error instanceof Error ? error.message : 'Unknown error',
-      services: {
-        sanity: { status: 'error' },
-        frontend: { status: 'error' }
-      }
-    }, {
-      status: 500,
-      headers: {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache, no-store, must-revalidate'
-      }
-    });
+    }, { status: 500 });
   }
 }

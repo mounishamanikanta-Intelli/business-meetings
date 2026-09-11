@@ -1,12 +1,12 @@
 import { NextResponse } from 'next/server';
-import { getExhibitorsSettings } from '../../getExhibitorsSettings';
+import { strapiGet, unwrapSingle } from '@/app/lib/strapiClient';
 
 export async function GET() {
   try {
-    const settings = await getExhibitorsSettings();
-    
-    if (!settings) {
-      // Return default settings if none found
+    const response = await strapiGet('exhibitors-setting', {});
+    const raw = unwrapSingle(response);
+
+    if (!raw) {
       return NextResponse.json({
         showExhibitors: true,
         sectionTitle: 'Exhibitors',
@@ -17,18 +17,15 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      showExhibitors: settings.showExhibitors,
-      sectionTitle: settings.sectionTitle,
-      sectionDescription: settings.sectionDescription,
-      navigationLabel: settings.navigationLabel,
-      showOnHomepage: settings.showOnHomepage,
-      homepageDisplayLimit: settings.homepageDisplayLimit,
+      showExhibitors: raw.showExhibitors,
+      sectionTitle: raw.sectionTitle,
+      sectionDescription: raw.sectionDescription,
+      navigationLabel: raw.navigationLabel,
+      showOnHomepage: raw.showOnHomepage,
+      homepageDisplayLimit: raw.homepageDisplayLimit,
     });
   } catch (error) {
     console.error('Error fetching exhibitors settings:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch exhibitors settings' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to fetch exhibitors settings' }, { status: 500 });
   }
 }

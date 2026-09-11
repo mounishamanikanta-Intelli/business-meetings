@@ -10,8 +10,8 @@ const sampleEventSchedule = {
     {
       _type: 'day',
       dayNumber: 1,
-      date: '2025-08-04',
-      displayDate: 'August 04, 2025',
+      date: '2027-08-04',
+      displayDate: 'August 04, 2027',
       sessions: [
         {
           _type: 'session',
@@ -81,8 +81,8 @@ const sampleEventSchedule = {
     {
       _type: 'day',
       dayNumber: 2,
-      date: '2025-08-05',
-      displayDate: 'August 05, 2025',
+      date: '2027-08-05',
+      displayDate: 'August 05, 2027',
       sessions: [
         {
           _type: 'session',

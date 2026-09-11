@@ -1,12 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getPosterPresentersSettings } from '../../getPosterPresentersSettings';
+import { strapiGet, unwrapSingle } from '@/app/lib/strapiClient';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function GET() {
   try {
-    const settings = await getPosterPresentersSettings();
-    
-    if (!settings) {
-      // Return default settings if none found
+    const response = await strapiGet('poster-presenters-setting', {});
+    const raw = unwrapSingle(response);
+
+    if (!raw) {
       return NextResponse.json({
         showPosterPresenters: true,
         sectionTitle: 'Poster Presenters',
@@ -17,18 +20,15 @@ export async function GET() {
     }
 
     return NextResponse.json({
-      showPosterPresenters: settings.showPosterPresenters,
-      sectionTitle: settings.sectionTitle,
-      sectionDescription: settings.sectionDescription,
-      navigationLabel: settings.navigationLabel,
-      showOnHomepage: settings.showOnHomepage,
-      homepageDisplayLimit: settings.homepageDisplayLimit,
+      showPosterPresenters: raw.showPosterPresenters,
+      sectionTitle: raw.sectionTitle,
+      sectionDescription: raw.sectionDescription,
+      navigationLabel: raw.navigationLabel,
+      showOnHomepage: raw.showOnHomepage,
+      homepageDisplayLimit: raw.homepageDisplayLimit,
     });
   } catch (error) {
     console.error('Error fetching poster presenters settings:', error);
-    return NextResponse.json(
-      { error: 'Failed to fetch poster presenters settings' },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: 'Failed to fetch poster presenters settings' }, { status: 500 });
   }
 }

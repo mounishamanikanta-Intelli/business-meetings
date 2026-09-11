@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { ConferenceAward, ConferenceAwardsApiResponse } from '@/app/types/conferenceAwards';
+import { ConferenceAward, ConferenceAwardsApiResponse } from '@/app/types/conferenceAwards.ts';
 
 const ConferenceAwardsSection: React.FC = () => {
   const [awards, setAwards] = useState<ConferenceAward[]>([]);

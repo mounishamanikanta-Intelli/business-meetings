@@ -1,7 +1,7 @@
 # Complete Registration Workflow Test Results
 
 ## Test Summary
-**Date:** 2025-07-05  
+**Date:** 2027-07-05  
 **Status:** ✅ ALL CRITICAL FEATURES VERIFIED  
 **Application URL:** http://localhost:3000
 
@@ -18,13 +18,13 @@
   - ✅ No hardcoded dummy data
   - ✅ Live Sanity CMS integration working
 
-- **Sponsorship Tiers API:** `http://localhost:3000/api/sponsorship-tiers`
+- **Sponsorship Tiers API:** `http://localhost:3000/api/sponsorship-exhibitor-tiers`
   - Status: 200 OK  
   - Real Data: `Gold - $99` (from Sanity CMS)
   - ✅ Dynamic pricing from backend
 
 #### 2. **Form Navigation & State Management**
-- **Registration Form Page:** `http://localhost:3000/sponsorship/register`
+- **Registration Form Page:** `http://localhost:3000/sponsorship-exhibitor/register`
   - Status: 200 OK
   - Page loads successfully
   - ✅ 4-step form structure implemented
@@ -101,7 +101,7 @@ config: {
 ```javascript
 // Dynamic data fetching from Sanity CMS
 const conferences = await fetch('/api/conferences').then(r => r.json());
-const tiers = await fetch('/api/sponsorship-tiers').then(r => r.json());
+const tiers = await fetch('/api/sponsorship-exhibitor-tiers').then(r => r.json());
 ```
 
 ---

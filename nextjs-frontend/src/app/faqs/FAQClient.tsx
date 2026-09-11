@@ -1,12 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import { PortableText } from '@portabletext/react';
 import Link from 'next/link';
 
 interface FAQ {
   question: string;
-  answer: any[];
+  answer: any;
 }
 
 interface FAQClientProps {
@@ -52,7 +51,9 @@ export default function FAQClient({ faqs }: FAQClientProps) {
               {openIndex === index && (
                 <div className="px-6 pb-5 border-t border-gray-100">
                   <div className="pt-4 prose prose-gray max-w-none text-gray-700 leading-relaxed">
-                    <PortableText value={faq.answer} />
+                    {typeof faq.answer === 'string'
+                      ? <p className="whitespace-pre-line">{faq.answer}</p>
+                      : null}
                   </div>
                 </div>
               )}

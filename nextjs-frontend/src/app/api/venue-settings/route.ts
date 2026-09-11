@@ -1,73 +1,87 @@
 import { NextResponse } from 'next/server';
-import { client } from '@/app/sanity/client';
+import { strapiGet, unwrapSingle, mediaUrl } from '@/app/lib/strapiClient';
+import { withRedisCache, CACHE_KEYS } from '@/app/lib/redisCache';
+
+const CACHE_TTL = 600; // 10 minutes
+
+async function fetchVenueSettings() {
+  const response = await strapiGet('venue-setting', {
+    'populate[0]': 'heroImage',
+    'populate[1]': 'venueImages',
+    'populate[2]': 'accommodationPdf',
+  });
+  const raw = unwrapSingle(response);
+
+  if (!raw) return null;
+  if (raw.isActive === false) return null;
+
+  const venueImages = Array.isArray(raw.venueImages)
+    ? raw.venueImages.map((img: any) => ({
+        asset: { url: mediaUrl(img) || img.url || '', _id: String(img.documentId || img.id) },
+        alt: img.alternativeText || '',
+        caption: img.caption || '',
+      }))
+    : [];
+
+  return {
+    _id: raw.documentId,
+    title: raw.title,
+    subtitle: raw.subtitle,
+    heroImageUrl: mediaUrl(raw.heroImage),
+    venueName: raw.venueName,
+    venueAddress: {
+      streetAddress: raw.venueAddressStreet,
+      city: raw.venueAddressCity,
+      state: raw.venueAddressState,
+      postalCode: raw.venueAddressPostalCode,
+      country: raw.venueAddressCountry,
+    },
+    contactInformation: {
+      phone: raw.contactPhone,
+      email: raw.contactEmail,
+      website: raw.contactWebsite,
+      organizerNote: raw.contactOrganizerNote,
+    },
+    checkInOut: {
+      checkInTime: raw.checkInTime,
+      checkOutTime: raw.checkOutTime,
+      groupRateNote: raw.groupRateNote,
+    },
+    amenities: raw.amenities || [],
+    venueImages,
+    locationDescription: raw.locationDescription,
+    mapConfiguration: {
+      latitude: raw.mapLatitude,
+      longitude: raw.mapLongitude,
+      zoomLevel: raw.mapZoomLevel,
+      markerTitle: raw.mapMarkerTitle,
+    },
+    transportation: raw.transportation,
+    localAttractions: raw.localAttractions,
+    additionalInformation: raw.additionalInformation,
+    isActive: raw.isActive,
+    lastUpdated: raw.updatedAt,
+  };
+}
 
 export async function GET() {
   try {
-    console.log('🏨 Fetching venue settings from Sanity...');
-    
-    // Query for active venue settings
-    const query = `
-      *[_type == "venueSettings" && isActive == true][0]{
-        _id,
-        title,
-        subtitle,
-        // Project hero image url for header background
-        "heroImageUrl": heroImage.asset->url,
-        venueName,
-        venueAddress,
-        contactInformation,
-        checkInOut,
-        amenities,
-        venueImages[]{
-          asset->{
-            url,
-            _id
-          },
-          alt,
-          caption
-        },
-        locationDescription,
-        mapConfiguration,
-        transportation,
-        localAttractions,
-        additionalInformation,
-        isActive,
-        lastUpdated
-      }
-    `;
+    const data = await withRedisCache(CACHE_KEYS.venueSettings, CACHE_TTL, fetchVenueSettings);
 
-    // Fetch from Sanity
-    const venueSettings = await client.fetch(query);
-
-    // Normalize heroImageUrl for frontend safety
-    const normalized = {
-      ...venueSettings,
-      heroImageUrl: venueSettings?.heroImageUrl || venueSettings?.heroImage?.asset?.url || null
-    };
-    
-    if (!venueSettings) {
-      console.log('⚠️ No active venue settings found');
-      return NextResponse.json({
-        success: false,
-        data: null,
-        error: 'No venue settings found'
-      });
+    if (!data) {
+      return NextResponse.json({ success: false, data: null, error: 'No venue settings found' });
     }
 
-    console.log(`✅ Found venue settings: ${venueSettings.venueName}`);
-
-    return NextResponse.json({
-      success: true,
-      data: normalized
-    });
-
+    return NextResponse.json({ success: true, data });
   } catch (error) {
     console.error('❌ Error fetching venue settings:', error);
-    
-    return NextResponse.json({
-      success: false,
-      data: null,
-      error: error instanceof Error ? error.message : 'Failed to fetch venue settings'
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        success: false,
+        data: null,
+        error: error instanceof Error ? error.message : 'Failed to fetch venue settings',
+      },
+      { status: 500 }
+    );
   }
 }

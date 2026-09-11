@@ -75,7 +75,7 @@ Successfully enabled comprehensive UPI test payment options in the EventNext spo
 
 ### Test Environment
 - **Server**: `http://localhost:3000`
-- **Registration Page**: `/sponsorship/register`
+- **Registration Page**: `/sponsorship-exhibitor/register`
 - **Test Script**: `node test-upi-payments.js`
 - **Documentation**: `upi-test-guide.md`
 
@@ -163,7 +163,7 @@ const inrAmount = Math.round(usdAmount * 83); // $99 → ₹8,217
 The EventNext sponsor registration system now supports comprehensive UPI testing while maintaining all existing functionality. **The UPI display issue has been resolved** - users will now see UPI as a payment option alongside Cards, Net Banking, and Wallets.
 
 ### Ready for Testing
-- Navigate to: `http://localhost:3000/sponsorship/register`
+- Navigate to: `http://localhost:3000/sponsorship-exhibitor/register`
 - Fill registration form
 - **UPI will now appear as a payment option**
 - Select UPI payment method

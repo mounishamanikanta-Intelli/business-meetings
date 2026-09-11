@@ -2,10 +2,10 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { PortableText } from '@portabletext/react';
 import { VenueSettings, VenueSettingsApiResponse } from '@/app/types/venueSettings';
 import VenueMap from '@/app/components/VenueMap';
 import VenueImageGallery from '@/app/components/VenueImageGallery';
+import { renderRichText } from '@/app/lib/renderRichText';
 
 const VenuePage: React.FC = () => {
   const [venueSettings, setVenueSettings] = useState<VenueSettings | null>(null);
@@ -280,9 +280,7 @@ const VenuePage: React.FC = () => {
               <span className="text-2xl mr-3">🌆</span>
               <h2 className="text-2xl font-bold text-gray-900">About the Location</h2>
             </div>
-            <div className="prose prose-lg max-w-none">
-              <PortableText value={venueSettings.locationDescription} />
-            </div>
+            <div className="prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderRichText(venueSettings.locationDescription) }} />
           </div>
         )}
 
@@ -372,9 +370,7 @@ const VenuePage: React.FC = () => {
               <span className="text-2xl mr-3">📋</span>
               <h2 className="text-2xl font-bold text-gray-900">Additional Information</h2>
             </div>
-            <div className="prose prose-lg max-w-none">
-              <PortableText value={venueSettings.additionalInformation} />
-            </div>
+            <div className="prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderRichText(venueSettings.additionalInformation) }} />
           </div>
         )}
 
@@ -405,7 +401,7 @@ const VenuePage: React.FC = () => {
           <div className="bg-gradient-to-r from-orange-500 to-orange-600 rounded-lg p-8 text-white">
             <h3 className="text-2xl font-bold mb-4">Ready to Join Us?</h3>
             <p className="text-orange-100 mb-6">
-              Register now and secure your spot at this prestigious nursing conference
+              Register now and secure your spot at this prestigious Business conference
             </p>
             <div className="space-x-4">
               <Link

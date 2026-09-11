@@ -29,7 +29,7 @@ All UPI implementation aspects are **CORRECT**:
 ## 🛠️ COMPLETE IMPLEMENTATION DETAILS
 
 ### 1. Enhanced Razorpay Configuration
-**File**: `src/app/sponsorship/register/SponsorRegistrationForm.tsx`
+**File**: `src/app/sponsorship-exhibitor/register/SponsorRegistrationForm.tsx`
 
 **Final Working Configuration**:
 ```javascript
@@ -140,7 +140,7 @@ const order = await razorpay.orders.create({
 ## 📋 FILES MODIFIED/CREATED
 
 ### Core Implementation Files
-1. **`src/app/sponsorship/register/SponsorRegistrationForm.tsx`**
+1. **`src/app/sponsorship-exhibitor/register/SponsorRegistrationForm.tsx`**
    - Enhanced UPI configuration and currency conversion
    - Added comprehensive debugging and error handling
    - Updated UI with UPI information and test limitations

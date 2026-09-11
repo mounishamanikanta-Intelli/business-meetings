@@ -108,7 +108,7 @@ const ConferenceTracksSection: React.FC = () => {
         {/* Sessions Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6 md:mb-8">
           {displayedTracks.map((track, index) => (
-            <SessionCard key={track.value} track={track} index={index} />
+            <SessionCard key={`${index}-${track.value}`} track={track} index={index} />
           ))}
         </div>
 

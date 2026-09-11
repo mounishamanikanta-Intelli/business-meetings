@@ -217,7 +217,7 @@ const RazorpayButton: React.FC<RazorpayButtonProps> = ({
         key: orderData.razorpayKeyId, // API Key ID from Dashboard
         amount: orderData.order.amount, // Amount in currency subunits
         currency: orderData.order.currency,
-        name: 'International Gynaecology Conferences',
+        name: 'International Business Conference 2027',
         description: 'Conference Registration Payment',
         image: '/logo.png', // Business logo
         order_id: orderData.order.id, // Order ID from backend
@@ -225,10 +225,8 @@ const RazorpayButton: React.FC<RazorpayButtonProps> = ({
           console.log('🔷 Razorpay payment successful:', response);
 
           try {
-            // Verify payment with backend
-            const finalRegistrationId = response.razorpay_order_id;
-            console.log('🔷 Using Razorpay order ID as final registration ID:', finalRegistrationId);
-            console.log('🔷 Old temp registration ID was:', currentRegistrationId);
+            // Verify payment with backend — use original registrationId, not Razorpay order ID
+            console.log('🔷 Verifying Razorpay payment, registrationId:', currentRegistrationId);
             const verifyResponse = await fetch('/api/razorpay/verify-payment', {
               method: 'POST',
               headers: {
@@ -238,7 +236,7 @@ const RazorpayButton: React.FC<RazorpayButtonProps> = ({
                 razorpay_order_id: response.razorpay_order_id,
                 razorpay_payment_id: response.razorpay_payment_id,
                 razorpay_signature: response.razorpay_signature,
-                registrationId: finalRegistrationId,
+                registrationId: currentRegistrationId,
                 amount,
                 currency
               }),
@@ -254,7 +252,7 @@ const RazorpayButton: React.FC<RazorpayButtonProps> = ({
 
             // Call success callback with payment data (matching PayPal format)
             onSuccess({
-              registrationId: finalRegistrationId,
+              registrationId: currentRegistrationId,
               transactionId: response.razorpay_payment_id,
               orderId: response.razorpay_order_id,
               amount: amount,

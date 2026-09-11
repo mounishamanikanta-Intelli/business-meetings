@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import Image from 'next/image';
 import ScientificProgramForm from './ScientificProgramForm';
-import { getSiteSettings, getFullBrandName } from '../getSiteSettings';
+import { getSiteSettings, getFullBrandName } from '../helpers/getSiteSettings';
 import { getHeroSection } from '../getHeroSection';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `Scientific Program form | ${fullBrandName}`,
     description: 'Download our comprehensive conference brochure to learn more about upcoming events, speakers, and opportunities.',
-    keywords: 'conference brochure, download, nursing conferences, medical events, healthcare',
+    keywords: 'conference brochure, download, Business conferences, medical events, healthcare',
     openGraph: {
       title: 'Download Scientific Program',
       description: 'Get detailed information about our upcoming conferences and events.',
@@ -31,7 +31,7 @@ async function getScientificProgramSettings() {
   try {
     // Import Sanity client directly to fetch brochure settings
     const { client } = await import('../sanity/client');
-    
+
     const query = `*[_type == "scientificProgramSettings" && _id == "scientificProgramSettings"][0] {
       title,
       description,

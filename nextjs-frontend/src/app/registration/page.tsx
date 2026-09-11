@@ -12,19 +12,8 @@ import { CurrencyProvider } from '@/app/contexts/CurrencyContext';
 import CurrencySelector from '@/app/components/CurrencySelector';
 import { useCurrencyPricing } from '@/app/hooks/useCurrencyPricing';
 import { getRegistrationSettingsWithFallback, RegistrationSettingsType } from '@/app/getRegistrationSettings';
-import imageUrlBuilder from '@sanity/image-url';
-import { client } from '@/app/sanity/client';
-import { get } from 'http';
 import { getHeroSection } from '../getHeroSection';
 import HeroBlinkText from '../components/HeroBlinkText';
-
-// Initialize the image URL builder
-const builder = imageUrlBuilder(client);
-
-// Helper function to generate image URLs
-function urlFor(source: any) {
-  return builder.image(source);
-}
 
 
 // Form data interface
@@ -95,7 +84,7 @@ function RegistrationPageContent() {
   const [currentPricingPeriod, setCurrentPricingPeriod] = useState<'earlyBird' | 'nextRound' | 'spotRegistration'>('earlyBird');
   const [registrationSettings, setRegistrationSettings] = useState<RegistrationSettingsType | null>(null);
   const [accommodationNights, setAccommodationNights] = useState<number>(0);
-  // Conference date: June 23, 2025 - default to 3 days before
+  // Conference date: June 23, 2027 - default to 3 days before
   const [checkInDate, setCheckInDate] = useState<string>('');
   const [checkOutDate, setCheckOutDate] = useState<string>('');
   const [isDragging, setIsDragging] = useState(false);
@@ -241,7 +230,6 @@ function RegistrationPageContent() {
         }
       }
     },
-    allowDeselect: true,
   });
 
 
@@ -275,20 +263,33 @@ function RegistrationPageContent() {
     }));
   };
 
-  // Determine current pricing period based on dates
+  // Determine current pricing period from Strapi registration settings
   useEffect(() => {
-    const now = new Date();
-    const earlyBirdEnd = new Date('2025-02-28');
-    const nextRoundEnd = new Date('2025-05-31');
+    // Use activePeriod from dynamic data (Strapi pricing-periods) if available
+    if (dynamicData?.activePeriod?.periodId) {
+      const pid = dynamicData.activePeriod.periodId;
+      if (pid === 'nextRound') setCurrentPricingPeriod('nextRound');
+      else if (pid === 'spotRegistration') setCurrentPricingPeriod('spotRegistration');
+      else setCurrentPricingPeriod('earlyBird');
+      return;
+    }
 
-    if (now <= earlyBirdEnd) {
+    // Fall back to pricingDates from registration settings
+    if (!registrationSettings?.pricingDates) return;
+    const now = new Date();
+    const earlyBirdEnd = registrationSettings.pricingDates.earlyBirdEnd
+      ? new Date(registrationSettings.pricingDates.earlyBirdEnd) : null;
+    const nextRoundEnd = registrationSettings.pricingDates.nextRoundEnd
+      ? new Date(registrationSettings.pricingDates.nextRoundEnd) : null;
+
+    if (earlyBirdEnd && now <= earlyBirdEnd) {
       setCurrentPricingPeriod('earlyBird');
-    } else if (now <= nextRoundEnd) {
+    } else if (nextRoundEnd && now <= nextRoundEnd) {
       setCurrentPricingPeriod('nextRound');
     } else {
       setCurrentPricingPeriod('spotRegistration');
     }
-  }, []);
+  }, [dynamicData?.activePeriod, registrationSettings]);
 
   useEffect(() => {
     setFormData(prev => ({
@@ -303,17 +304,17 @@ function RegistrationPageContent() {
     if (checkInDate && checkOutDate) {
       const checkIn = new Date(checkInDate);
       const checkOut = new Date(checkOutDate);
-
+      
       // Reset time parts to get accurate day difference
       checkIn.setHours(0, 0, 0, 0);
       checkOut.setHours(0, 0, 0, 0);
-
+      
       const diffTime = checkOut.getTime() - checkIn.getTime();
       const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24));
-
+      
       // Calculate nights: if selecting 3 days (20, 21, 22), that's 2 nights
       const numberOfNights = diffDays ;
-
+      
       // Validate that check-out is after or equal to check-in
       if (diffDays < 0) {
         // If check-out is before check-in, reset
@@ -325,8 +326,6 @@ function RegistrationPageContent() {
       } else {
         setAccommodationNights(numberOfNights);
       }
-    } else {
-      setAccommodationNights(0);
     }
   }, [checkInDate, checkOutDate]);
 
@@ -335,7 +334,7 @@ function RegistrationPageContent() {
     const date = new Date(dateStr);
     
     // Calculate dynamic min/max based on conference date
-    const conferenceDate = new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2026-06-23');
+    const conferenceDate = new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2027-06-23');
     const minDate = new Date(conferenceDate);
     minDate.setDate(conferenceDate.getDate() - 3);
     const maxDate = new Date(conferenceDate);
@@ -369,7 +368,7 @@ function RegistrationPageContent() {
       const currentDate = new Date(dateStr);
       
       // Calculate dynamic min/max based on conference date
-      const conferenceDate = new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2026-06-23');
+      const conferenceDate = new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2027-06-23');
       const minDate = new Date(conferenceDate);
       minDate.setDate(conferenceDate.getDate() - 3);
       const maxDate = new Date(conferenceDate);
@@ -850,7 +849,7 @@ function RegistrationPageContent() {
       <section
         className="relative py-16 md:py-24"
         style={{
-          backgroundImage: registrationSettings?.registrationImage?.asset?.url ? `url(${registrationSettings?.registrationImage?.asset?.url})` : undefined,
+          backgroundImage: (registrationSettings?.registrationImage?.url || registrationSettings?.registrationImage?.formats?.large?.url) ? `url(${registrationSettings?.registrationImage?.url || registrationSettings?.registrationImage?.formats?.large?.url})` : undefined,
           backgroundColor: '#1e40af',
           backgroundSize: 'cover',
           backgroundPosition: 'center',
@@ -858,7 +857,7 @@ function RegistrationPageContent() {
         }}
       >
         {/* Fallback gradient if no image */}
-        {!registrationSettings?.registrationImage?.asset?.url && (
+        {!(registrationSettings?.registrationImage?.url || registrationSettings?.registrationImage?.formats?.large?.url) && (
           <div className="absolute inset-0 bg-gradient-to-br from-blue-900 via-blue-800 to-purple-900" />
         )}
         {/* 40% black overlay (force with inline style for reliability) */}
@@ -869,7 +868,7 @@ function RegistrationPageContent() {
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center text-white">
-          <h1 className="uppercase text-3xl md:text-3xl font-extrabold text-white tracking-wide drop-shadow-md">
+          <h1 className="uppercase text-3xl md:text-5xl font-extrabold text-white tracking-wide drop-shadow-md">
             {conferenceData?.hero?.conferenceSubject}
           </h1>
           <HeroBlinkText
@@ -1496,28 +1495,28 @@ function RegistrationPageContent() {
                                 <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                                 </svg>
-                                <span className="font-semibold">DATES{checkInDate && checkOutDate ? ` (${accommodationNights} NIGHT${accommodationNights !== 1 ? 'S' : ''})` : ''}</span>
+                                <span className="font-semibold">DATES ({accommodationNights} NIGHT{accommodationNights !== 1 ? 'S' : ''})</span>
                               </div>
                               <div className="flex items-center justify-between text-xs">
                                 <div>
                                   <div className="text-[9px] text-gray-500 mb-0.5">Check-in</div>
                                   <div className="font-semibold text-gray-900">
-                                    {checkInDate ? new Date(checkInDate).toLocaleDateString('en-US', {
+                                    {new Date(checkInDate).toLocaleDateString('en-US', { 
                                       weekday: 'short',
-                                      month: 'short',
+                                      month: 'short', 
                                       day: 'numeric'
-                                    }) : '—'}
+                                    })}
                                   </div>
                                 </div>
                                 <div className="text-gray-400 text-sm mx-1">→</div>
                                 <div>
                                   <div className="text-[9px] text-gray-500 mb-0.5">Check-out</div>
                                   <div className="font-semibold text-gray-900">
-                                    {checkOutDate ? new Date(checkOutDate).toLocaleDateString('en-US', {
+                                    {new Date(checkOutDate).toLocaleDateString('en-US', { 
                                       weekday: 'short',
-                                      month: 'short',
+                                      month: 'short', 
                                       day: 'numeric'
-                                    }) : '—'}
+                                    })}
                                   </div>
                                 </div>
                               </div>
@@ -1534,7 +1533,7 @@ function RegistrationPageContent() {
                               {/* Month Header */}
                               <div className="text-center">
                                 <h3 className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide">
-                                  {new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2026-06-23').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+                                  {new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2027-06-23').toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                                 </h3>
                               </div>
 
@@ -1553,8 +1552,8 @@ function RegistrationPageContent() {
                                 {/* Calendar Days */}
                                 <div className="grid grid-cols-7">
                                   {(() => {
-                                    // Conference date: June 23, 2025 - 3 days before and after
-                                    const conferenceDate = new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2026-06-23');
+                                    // Conference date: June 23, 2027 - 3 days before and after
+                                    const conferenceDate = new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2027-06-23');
                                     const year = conferenceDate.getFullYear();
                                     const month = conferenceDate.getMonth(); // 5 for June (0-indexed)
                                     
@@ -1859,9 +1858,8 @@ function RegistrationPageContent() {
                         </div>
 
                         {/* Payment Buttons Grid - Rows on mobile, side by side on larger screens */}
-                        <div className={`grid ${selectedCurrency === 'INR' ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2'} gap-3 sm:gap-4 items-stretch`}>
-                          {/* PayPal Payment Option — hidden for INR (Razorpay only) */}
-                          {selectedCurrency !== 'INR' && (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 items-stretch">
+                          {/* PayPal Payment Option */}
                           <div className="space-y-2 flex flex-col h-full">
                             <div className="text-center">
                               <h4 className="font-medium text-gray-700 mb-1 text-sm sm:text-base">PayPal</h4>
@@ -1888,7 +1886,6 @@ function RegistrationPageContent() {
                               </PayPalErrorBoundary>
                             </div>
                           </div>
-                          )}
 
                           {/* Razorpay Payment Option */}
                           <div className="space-y-2 flex flex-col h-full">
@@ -2050,7 +2047,7 @@ function RegistrationPageContent() {
                     <span className="text-blue-600 mr-3 mt-1 font-bold">•</span>
                     <div>
                       <span className="font-semibold">Transfer Requests to another person:</span>
-                      <span className="ml-2">All fully paid registrations are transferable to other persons from the same organization, if the registered person is unable to attend the event. Transfers must be made by the registered person in writing to <b>contactus@intelliglobalconferences.com</b> Details must include the full name of replacement person, their title, contact phone number and email address.Alternatively, you may transfer your registration to the next edition of the conference or to another event organized by Intelli global Meetings. Registrations are transferable up to 14 days prior to {new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2026-08-24').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}.
+                      <span className="ml-2">All fully paid registrations are transferable to other persons from the same organization, if the registered person is unable to attend the event. Transfers must be made by the registered person in writing to <b>contactus@intelliglobalconferences.com</b> Details must include the full name of replacement person, their title, contact phone number and email address.Alternatively, you may transfer your registration to the next edition of the conference or to another event organized by Intelli global Meetings. Registrations are transferable up to 14 days prior to {new Date(registrationSettings?.conferenceDetails?.conferenceDate || '2027-08-24').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}.
                       </span>
                     </div>
                   </div>

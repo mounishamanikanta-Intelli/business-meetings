@@ -1,21 +1,10 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { client } from '@/app/sanity/client';
+import { NextResponse } from 'next/server';
+import { strapiGet, unwrapSingle } from '@/app/lib/strapiClient';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    console.log('📝 Fetching registration settings...');
-
-    // Fetch registration settings from Sanity
-    const query = `*[_type == "registrationSettings"][0] {
-      _id,
-      pricingDates,
-      conferenceDetails,
-      registrationStatus,
-      paymentSettings,
-      formSettings
-    }`;
-
-    const settings = await client.fetch(query);
+    const res = await strapiGet('registration-setting', { populate: '*' });
+    const settings = unwrapSingle(res);
 
     if (!settings) {
       return NextResponse.json(
@@ -23,8 +12,6 @@ export async function GET(request: NextRequest) {
         { status: 404 }
       );
     }
-
-    console.log('✅ Registration settings fetched successfully');
 
     return NextResponse.json(settings);
   } catch (error) {

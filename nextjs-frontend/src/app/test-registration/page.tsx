@@ -25,7 +25,7 @@ export default function TestRegistrationPage() {
           {/* Header */}
           <div className="bg-blue-600 px-6 py-4">
             <h1 className="text-2xl font-bold text-white">Conference Registration</h1>
-            <p className="text-blue-100 mt-1">International Nursing Conference 2025</p>
+            <p className="text-blue-100 mt-1">International Business Conference 2027</p>
           </div>
 
           {/* Current Pricing Period */}

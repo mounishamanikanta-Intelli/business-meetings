@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { client } from '@/app/sanity/client';
+import { strapiGet, unwrapList } from '@/app/lib/strapiClient';
 
-// Define the map location type (simplified for decimal coordinates only)
 export interface MapLocation {
   _id: string;
   title: string;
@@ -15,79 +14,61 @@ export interface MapLocation {
   markerColor?: string;
 }
 
-// GROQ query to fetch active map locations (decimal coordinates only)
-const MAP_LOCATIONS_QUERY = `
-  *[_type == "mapLocation" && isActive == true] | order(priority desc, title asc) {
-    _id,
-    title,
-    category,
-    address,
-    latitude,
-    longitude,
-    description,
-    isActive,
-    priority,
-    markerColor
-  }
-`;
-
-// No test data - only use Sanity CMS data
-
 export async function GET(_request: NextRequest) {
   try {
-    console.log('🗺️ Fetching map locations from Sanity...');
+    console.log('🗺️ Fetching map locations from Strapi...');
 
-    let locations: MapLocation[] = [];
-    const dataSource: 'sanity' | 'test' = 'sanity';
+    const response = await strapiGet('map-locations', {
+      'filters[isActive][$eq]': 'true',
+      'sort[0]': 'priority:desc',
+      'sort[1]': 'title:asc',
+      'pagination[limit]': '100',
+    });
 
-    // Fetch map locations from Sanity CMS only
-    locations = await client.fetch(
-      MAP_LOCATIONS_QUERY,
-      {},
-      {
-        next: { revalidate: 60 }, // Revalidate every 60 seconds
-      }
-    );
+    const raw = unwrapList(response);
 
-    console.log(`✅ Successfully fetched ${locations.length} active map locations from Sanity`);
+    const locations: MapLocation[] = raw.map((item: any) => ({
+      _id: item.documentId,
+      title: item.title,
+      category: item.category,
+      address: item.address,
+      latitude: item.latitude,
+      longitude: item.longitude,
+      description: item.description,
+      isActive: item.isActive,
+      priority: item.priority,
+      markerColor: item.markerColor,
+    }));
 
-    // Validate location data (only decimal coordinates)
-    const validLocations = locations.filter(location => {
-      // Basic validation
-      if (!location.title || !location.address) {
-        console.warn(`⚠️ Missing required fields for: ${location.title || 'Unknown'}`);
+    // Validate coordinates
+    const validLocations = locations.filter((loc) => {
+      if (!loc.title || !loc.address) {
+        console.warn(`⚠️ Missing required fields for: ${loc.title || 'Unknown'}`);
         return false;
       }
-
-      // Validate decimal coordinates
-      if (typeof location.latitude !== 'number' || typeof location.longitude !== 'number') {
-        console.warn(`⚠️ Missing or invalid coordinates for: ${location.title}`);
+      if (typeof loc.latitude !== 'number' || typeof loc.longitude !== 'number') {
+        console.warn(`⚠️ Missing or invalid coordinates for: ${loc.title}`);
         return false;
       }
-
-      // Validate coordinate ranges
-      if (location.latitude < -90 || location.latitude > 90) {
-        console.warn(`⚠️ Invalid latitude for: ${location.title}`);
+      if (loc.latitude < -90 || loc.latitude > 90) {
+        console.warn(`⚠️ Invalid latitude for: ${loc.title}`);
         return false;
       }
-
-      if (location.longitude < -180 || location.longitude > 180) {
-        console.warn(`⚠️ Invalid longitude for: ${location.title}`);
+      if (loc.longitude < -180 || loc.longitude > 180) {
+        console.warn(`⚠️ Invalid longitude for: ${loc.title}`);
         return false;
       }
-
       return true;
     });
 
     console.log(`✅ ${validLocations.length} valid locations after validation`);
 
-    // Return the locations with proper headers
     return NextResponse.json(
       {
         success: true,
         data: validLocations,
         count: validLocations.length,
-        dataSource: dataSource,
+        dataSource: 'strapi',
         timestamp: new Date().toISOString(),
       },
       {
@@ -101,11 +82,8 @@ export async function GET(_request: NextRequest) {
         },
       }
     );
-
   } catch (error) {
     console.error('❌ Error fetching map locations:', error);
-
-    // Return error response
     return NextResponse.json(
       {
         success: false,
@@ -113,17 +91,11 @@ export async function GET(_request: NextRequest) {
         message: error instanceof Error ? error.message : 'Unknown error',
         timestamp: new Date().toISOString(),
       },
-      {
-        status: 500,
-        headers: {
-          'Content-Type': 'application/json',
-        },
-      }
+      { status: 500 }
     );
   }
 }
 
-// Handle OPTIONS request for CORS
 export async function OPTIONS(_request: NextRequest) {
   return new NextResponse(null, {
     status: 200,

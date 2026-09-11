@@ -35,7 +35,7 @@ async function populateReceiptSettings() {
       _type: 'receiptSettings',
       _id: 'receipt-settings-main',
       title: 'Payment Receipt Configuration',
-      conferenceTitle: 'International Nursing Conference 2025',
+      conferenceTitle: 'International Business Conference 2027',
       companyName: 'Intelli Global Conferences',
       receiptTemplate: {
         useBlueHeader: true,
@@ -50,7 +50,7 @@ async function populateReceiptSettings() {
       emailSettings: {
         senderName: 'Intelli Global Conferences',
         senderEmail: 'contactus@intelliglobalconferences.com',
-        subjectLine: 'Payment Receipt - International Nursing Conference 2025',
+        subjectLine: 'Payment Receipt - International Business Conference 2027',
         emailTemplate: `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
   <div style="background: linear-gradient(135deg, #4267B2 0%, #5a7bc8 100%); color: white; padding: 30px 20px; text-align: center; border-radius: 8px;">
     <h1 style="margin: 0; font-size: 24px;">Payment Receipt</h1>
@@ -69,7 +69,7 @@ async function populateReceiptSettings() {
   
   <div style="padding: 20px; text-align: center; color: #666; font-size: 14px;">
     <p>For any questions, please contact us at {{supportEmail}}</p>
-    <p>© 2025 {{conferenceTitle}}</p>
+    <p>© 2027 {{conferenceTitle}}</p>
   </div>
 </div>`
       },
@@ -103,7 +103,7 @@ async function populateReceiptSettings() {
     console.log('1. Visit Sanity Studio: http://localhost:3333/structure/');
     console.log('2. Click on "Receipt & Email Settings"');
     console.log('3. Edit the "Conference Title" field to change:');
-    console.log('   "International Nursing Conference 2025"');
+    console.log('   "International Business Conference 2027"');
     console.log('4. This will update BOTH email and PDF receipts automatically');
 
     console.log('\n🔧 ADMIN PANEL ACCESS:');

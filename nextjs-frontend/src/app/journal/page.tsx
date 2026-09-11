@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { getSiteSettings } from "../getSiteSettings";
+import { getSiteSettings } from "../helpers/getSiteSettings";
 import { getJournalContent, getJournalMatterDescription } from "../getJournalContent";
 import { getJournalSectionStyling, generateJournalBackgroundStyles, generateJournalOverlayStyles } from "../getJournalSectionStyling";
 

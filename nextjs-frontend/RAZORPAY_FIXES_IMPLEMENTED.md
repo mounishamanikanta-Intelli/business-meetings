@@ -132,7 +132,7 @@ notes: {
 - OTP: 4+ digits for success, <4 digits for failure
 
 ### Test 3: EventNext Application
-1. Navigate to: `http://localhost:3000/sponsorship/register`
+1. Navigate to: `http://localhost:3000/sponsorship-exhibitor/register`
 2. Fill sponsor registration form
 3. Select sponsorship tier
 4. Proceed to payment

@@ -41,11 +41,11 @@ async function sendTestPaymentReceipt() {
     email: 'professor2004h@gmail.com',
     phone: '+1-555-123-4567',
     organization: 'University Medical Center',
-    position: 'Chief Nursing Officer',
+    position: 'Chief Business Officer',
     country: 'United States',
     registrationType: 'Early Bird Registration',
-    conferenceTitle: 'International Nursing Education Conference 2025',
-    conferenceDate: 'March 15-17, 2025',
+    conferenceTitle: 'International Business Education Conference 2027',
+    conferenceDate: 'March 15-17, 2027',
     venue: 'Grand Convention Center, New York'
   };
   
@@ -200,7 +200,7 @@ async function sendTestPaymentReceipt() {
           
           <!-- Footer -->
           <div style="background-color: #333; color: #fff; padding: 20px; text-align: center; font-size: 12px;">
-            <p style="margin: 0 0 10px 0;">© 2025 Intelli Global Conferences. All rights reserved.</p>
+            <p style="margin: 0 0 10px 0;">© 2027 Intelli Global Conferences. All rights reserved.</p>
             <p style="margin: 0; opacity: 0.8;">This is an automated email. Please do not reply to this message.</p>
           </div>
           
@@ -250,7 +250,7 @@ NEED HELP?
 
 Thank you for choosing Intelli Global Conferences!
 
-© 2025 Intelli Global Conferences. All rights reserved.
+© 2027 Intelli Global Conferences. All rights reserved.
 This is an automated email. Please do not reply to this message.
     `
   };

@@ -1,4 +1,4 @@
-import { client } from './sanity/client';
+import { strapiGet, unwrapSingle } from '@/app/lib/strapiClient';
 
 export interface ConferencesRedirectType {
   _id: string;
@@ -9,46 +9,30 @@ export interface ConferencesRedirectType {
   lastUpdated: string;
 }
 
-// Get the conferences redirect URL
 export async function getConferencesRedirect(): Promise<ConferencesRedirectType | null> {
   try {
-    const query = `*[
-      _type == "conferenceEvent"
-    ][0]{
-      _id,
-      title,
-      redirectUrl,
-      description,
-      isActive,
-      lastUpdated
-    }`;
+    const response = await strapiGet('past-conference-redirect');
+    const raw = unwrapSingle(response);
 
-    const data = await client.fetch(query, {}, {
-      next: {
-        revalidate: 0, // No caching - always fetch fresh data
-        tags: ['conferences-redirect']
-      }
-    });
+    if (!raw || raw.isActive === false || !raw.redirectUrl) {
+      return null;
+    }
 
-    return data || null;
+    return {
+      _id: raw.documentId,
+      title: raw.title || '',
+      redirectUrl: raw.redirectUrl,
+      description: raw.description || undefined,
+      isActive: raw.isActive !== false,
+      lastUpdated: raw.lastUpdated || raw.updatedAt || '',
+    };
   } catch (error) {
-    console.error('Error fetching conferences redirect:', error);
+    console.error('❌ Error fetching conferences redirect:', error);
     return null;
   }
 }
 
-// Check if redirect is active and get URL
 export async function getConferencesRedirectUrl(): Promise<string | null> {
-  try {
-    const redirectConfig = await getConferencesRedirect();
-    
-    if (redirectConfig && redirectConfig.isActive && redirectConfig.redirectUrl) {
-      return redirectConfig.redirectUrl;
-    }
-    
-    return null;
-  } catch (error) {
-    console.error('Error getting conferences redirect URL:', error);
-    return null;
-  }
+  const redirect = await getConferencesRedirect();
+  return redirect?.redirectUrl ?? null;
 }

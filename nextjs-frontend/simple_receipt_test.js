@@ -7,9 +7,9 @@ const { createClient } = require('next-sanity');
 
 // Sanity client configuration (matching project settings)
 const sanityClient = createClient({
-  projectId: 'n3no08m3',
-  dataset: 'production',
-  apiVersion: '2023-05-03',
+  projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'g9p75gee',
+  dataset: process.env.NEXT_PUBLIC_SANITY_DATASET || 'production',
+  apiVersion: process.env.NEXT_PUBLIC_SANITY_API_VERSION || '2023-05-03',
   useCdn: true,
 });
 
@@ -111,7 +111,7 @@ async function sendSimpleReceiptEmail() {
   const mailOptions = {
     from: '"Intelli Global Conferences" <contactus@intelliglobalconferences.com>',
     to: registrationData.email,
-    subject: '✅ Payment Receipt - International Nursing Conference 2025',
+    subject: '✅ Payment Receipt - International Business Conference 2027',
     html: `
       <!DOCTYPE html>
       <html>
@@ -145,7 +145,7 @@ async function sendSimpleReceiptEmail() {
           
           <!-- Conference Title -->
           <div style="padding: 20px; background-color: #ffffff;">
-            <h2 style="margin: 0; font-size: 18px; color: #333; font-weight: bold;">International Nursing Conference 2025</h2>
+            <h2 style="margin: 0; font-size: 18px; color: #333; font-weight: bold;">International Business Conference 2027</h2>
           </div>
           
           <!-- Payment Information -->
@@ -243,7 +243,7 @@ async function sendSimpleReceiptEmail() {
           
           <!-- Footer -->
           <div style="background-color: #f8f9fa; padding: 15px 20px; text-align: center; border-top: 1px solid #dee2e6;">
-            <p style="margin: 0 0 5px 0; font-size: 10px; color: #666;">© 2025 International Nursing Conference 2025</p>
+            <p style="margin: 0 0 5px 0; font-size: 10px; color: #666;">© 2027 International Business Conference 2027</p>
             <p style="margin: 0; font-size: 10px; color: #999;">Generated on: ${new Date().toLocaleString()}</p>
           </div>
           
@@ -264,7 +264,7 @@ async function sendSimpleReceiptEmail() {
       </html>
     `,
     text: `
-PAYMENT RECEIPT - International Nursing Conference 2025
+PAYMENT RECEIPT - International Business Conference 2027
 
 PAYMENT INFORMATION:
 Transaction ID: ${paymentData.transactionId}
@@ -291,7 +291,7 @@ Total Amount: USD 299
 CONTACT INFORMATION:
 Email: contactus@intelliglobalconferences.com
 
-© 2025 International Nursing Conference 2025
+© 2027 International Business Conference 2027
 Generated on: ${new Date().toLocaleString()}
 
 To save this receipt: Forward this email or print the HTML version to PDF.

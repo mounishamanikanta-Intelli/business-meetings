@@ -2,8 +2,16 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { PortableText } from '@portabletext/react';
 import { CancellationPolicy, CancellationPolicyApiResponse } from '@/app/types/cancellationPolicy';
+import { renderRichText } from '@/app/lib/renderRichText';
+
+const renderContent = (content: any) => {
+  if (!content) return null;
+  if (typeof content === 'string') {
+    return <div className="prose prose-lg max-w-none" dangerouslySetInnerHTML={{ __html: renderRichText(content) }} />;
+  }
+  return null;
+};
 
 const CancellationPolicyPage: React.FC = () => {
   const [policy, setPolicy] = useState<CancellationPolicy | null>(null);
@@ -129,9 +137,7 @@ const CancellationPolicyPage: React.FC = () => {
         {/* Introduction */}
         {policy.introduction && (
           <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-8 mb-8">
-            <div className="prose prose-lg max-w-none">
-              <PortableText value={policy.introduction} />
-            </div>
+            {renderContent(policy.introduction)}
           </div>
         )}
 
@@ -153,9 +159,7 @@ const CancellationPolicyPage: React.FC = () => {
                     <span className="text-lg mr-2 mt-0.5">{getPriorityIcon(note.priority)}</span>
                     <div className="flex-1">
                       <h3 className="font-semibold text-gray-900 mb-2">{note.title}</h3>
-                      <div className="prose prose-sm">
-                        <PortableText value={note.content} />
-                      </div>
+                      {renderContent(note.content)}
                     </div>
                   </div>
                 </div>
@@ -171,9 +175,7 @@ const CancellationPolicyPage: React.FC = () => {
               <span className="text-2xl mr-3">✏️</span>
               <h2 className="text-2xl font-bold text-gray-900">{policy.nameChangePolicy.title}</h2>
             </div>
-            <div className="prose prose-lg max-w-none">
-              <PortableText value={policy.nameChangePolicy.content} />
-            </div>
+            {renderContent(policy.nameChangePolicy.content)}
             {policy.nameChangePolicy.deadline && (
               <div className="mt-4 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                 <p className="text-blue-800 font-medium">
@@ -193,8 +195,8 @@ const CancellationPolicyPage: React.FC = () => {
             </div>
             
             {/* General Policy */}
-            <div className="prose prose-lg max-w-none mb-6">
-              <PortableText value={policy.refundPolicy.generalPolicy} />
+            <div className="mb-6">
+              {renderContent(policy.refundPolicy.generalPolicy)}
             </div>
 
             {/* Refund Tiers */}
@@ -231,11 +233,7 @@ const CancellationPolicyPage: React.FC = () => {
             )}
 
             {/* Additional Terms */}
-            {policy.refundPolicy.additionalTerms && (
-              <div className="prose prose-lg max-w-none">
-                <PortableText value={policy.refundPolicy.additionalTerms} />
-              </div>
-            )}
+            {policy.refundPolicy.additionalTerms && renderContent(policy.refundPolicy.additionalTerms)}
           </div>
         )}
 
@@ -249,28 +247,28 @@ const CancellationPolicyPage: React.FC = () => {
             
             <div className="space-y-6">
               {/* Person Transfer */}
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-3">Transfer to Another Person</h3>
-                <div className="prose prose-lg max-w-none">
-                  <PortableText value={policy.transferPolicy.personTransfer} />
+              {policy.transferPolicy.personTransfer && (
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Transfer to Another Person</h3>
+                  {renderContent(policy.transferPolicy.personTransfer)}
                 </div>
-              </div>
+              )}
 
               {/* Conference Transfer */}
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-3">Transfer to Another Conference</h3>
-                <div className="prose prose-lg max-w-none">
-                  <PortableText value={policy.transferPolicy.conferenceTransfer} />
+              {policy.transferPolicy.conferenceTransfer && (
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Transfer to Another Conference</h3>
+                  {renderContent(policy.transferPolicy.conferenceTransfer)}
                 </div>
-              </div>
+              )}
 
               {/* Transfer Limitations */}
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-3">Transfer Limitations</h3>
-                <div className="prose prose-lg max-w-none">
-                  <PortableText value={policy.transferPolicy.transferLimitations} />
+              {policy.transferPolicy.transferLimitations && (
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">Transfer Limitations</h3>
+                  {renderContent(policy.transferPolicy.transferLimitations)}
                 </div>
-              </div>
+              )}
 
               {policy.transferPolicy.transferDeadline && (
                 <div className="p-4 bg-orange-50 border border-orange-200 rounded-lg">
@@ -292,25 +290,19 @@ const CancellationPolicyPage: React.FC = () => {
             </div>
             
             <div className="space-y-6">
-              <div className="prose prose-lg max-w-none">
-                <PortableText value={policy.naturalDisasterPolicy.content} />
-              </div>
+              {renderContent(policy.naturalDisasterPolicy.content)}
 
               {policy.naturalDisasterPolicy.organizerRights && (
                 <div>
                   <h3 className="text-lg font-semibold text-gray-900 mb-3">Organizer Rights</h3>
-                  <div className="prose prose-lg max-w-none">
-                    <PortableText value={policy.naturalDisasterPolicy.organizerRights} />
-                  </div>
+                  {renderContent(policy.naturalDisasterPolicy.organizerRights)}
                 </div>
               )}
 
               {policy.naturalDisasterPolicy.liabilityDisclaimer && (
                 <div className="p-4 bg-red-50 border border-red-200 rounded-lg">
                   <h3 className="text-lg font-semibold text-red-900 mb-3">Liability Disclaimer</h3>
-                  <div className="prose prose-lg max-w-none text-red-800">
-                    <PortableText value={policy.naturalDisasterPolicy.liabilityDisclaimer} />
-                  </div>
+                  {renderContent(policy.naturalDisasterPolicy.liabilityDisclaimer)}
                 </div>
               )}
             </div>
@@ -324,9 +316,7 @@ const CancellationPolicyPage: React.FC = () => {
               <span className="text-2xl mr-3">📅</span>
               <h2 className="text-2xl font-bold text-gray-900">{policy.postponementPolicy.title}</h2>
             </div>
-            <div className="prose prose-lg max-w-none">
-              <PortableText value={policy.postponementPolicy.content} />
-            </div>
+            {renderContent(policy.postponementPolicy.content)}
             {policy.postponementPolicy.creditValidityPeriod && (
               <div className="mt-4 p-4 bg-green-50 border border-green-200 rounded-lg">
                 <p className="text-green-800 font-medium">
@@ -346,19 +336,19 @@ const CancellationPolicyPage: React.FC = () => {
             </div>
             
             <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-semibold text-gray-900 mb-3">General Advice</h3>
-                <div className="prose prose-lg max-w-none">
-                  <PortableText value={policy.visaPolicy.generalAdvice} />
+              {policy.visaPolicy.generalAdvice && (
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 mb-3">General Advice</h3>
+                  {renderContent(policy.visaPolicy.generalAdvice)}
                 </div>
-              </div>
+              )}
 
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <h3 className="text-lg font-semibold text-yellow-900 mb-3">Failed Visa Applications</h3>
-                <div className="prose prose-lg max-w-none text-yellow-800">
-                  <PortableText value={policy.visaPolicy.failedVisaPolicy} />
+              {policy.visaPolicy.failedVisaPolicy && (
+                <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <h3 className="text-lg font-semibold text-yellow-900 mb-3">Failed Visa Applications</h3>
+                  {renderContent(policy.visaPolicy.failedVisaPolicy)}
                 </div>
-              </div>
+              )}
             </div>
           </div>
         )}
@@ -397,9 +387,7 @@ const CancellationPolicyPage: React.FC = () => {
               )}
             </div>
 
-            <div className="prose prose-lg max-w-none">
-              <PortableText value={policy.contactInformation.instructions} />
-            </div>
+            {renderContent(policy.contactInformation.instructions)}
           </div>
         )}
 

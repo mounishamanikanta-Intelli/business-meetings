@@ -56,7 +56,7 @@ export default function PopulateSanityPage() {
         <h3 style={{ margin: '0 0 10px 0', color: '#0369a1' }}>📋 What will be added:</h3>
         <ul style={{ margin: 0, paddingLeft: '20px' }}>
           <li><strong>Interested In Options:</strong> 4 presentation types</li>
-          <li><strong>Track Names:</strong> 50+ nursing specialties</li>
+          <li><strong>Track Names:</strong> 50+ Business specialties</li>
         </ul>
       </div>
       

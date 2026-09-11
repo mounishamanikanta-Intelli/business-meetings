@@ -1,38 +1,24 @@
 import { NextResponse } from 'next/server';
-import { getPastConferencesRedirect } from '../../getPastConferencesRedirect';
-import { getConferenceGallerySettings } from '@/app/getConferenceGallerySettings';
+import { strapiGet, unwrapSingle } from '@/app/lib/strapiClient';
 
 export async function GET() {
   try {
-    console.log('🔍 API: Checking past conferences visibility...');
-    
-    const gallerySettings = await getConferenceGallerySettings();
-    
-    console.log('📊 API: Past conferences Gallery config:', gallerySettings);
-    
-    if (!gallerySettings) {
-      console.log('❌ API: No past conferences configuration found');
-      return NextResponse.json({
-        showConferenceGallery: false,
-        error: 'No configuration found'
-      });
+    console.log('🔍 API: Checking past conference gallery visibility...');
+
+    const response = await strapiGet('gallery-setting', {});
+    const raw = unwrapSingle(response);
+
+    if (!raw) {
+      return NextResponse.json({ showGallery: false, error: 'No configuration found' });
     }
 
-    // Return the showInMenu value from Sanity
-    const showConferenceGallery = gallerySettings.showInMenu === true;
-    
-    console.log('✅ API: Returning showConferenceGallery =', showConferenceGallery);
-    
-    return NextResponse.json({
-      showConferenceGallery
-    });
+    const showConferenceGallery = raw.showGallery === true;
+
+    return NextResponse.json({ showConferenceGallery });
   } catch (error) {
-    console.error('❌ API: Error fetching past conferences visibility:', error);
+    console.error('❌ API: Error fetching gallery visibility:', error);
     return NextResponse.json(
-      { 
-        showConferenceGallery: false,
-        error: 'Failed to fetch visibility setting' 
-      },
+      { showConferenceGallery: false, error: 'Failed to fetch visibility setting' },
       { status: 500 }
     );
   }

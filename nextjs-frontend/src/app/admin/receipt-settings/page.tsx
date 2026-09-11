@@ -244,7 +244,7 @@ const ReceiptSettingsPage: React.FC = () => {
                   value={settings.conferenceTitle}
                   onChange={(e) => updateSettings('conferenceTitle', e.target.value)}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="International Nursing Conference 2025"
+                  placeholder="International Business Conference 2027"
                 />
               </div>
               <div>

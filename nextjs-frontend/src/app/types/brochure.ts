@@ -9,6 +9,16 @@ export interface BrochureFormData {
   professionalTitle?: string;
 }
 
+export interface ScientificProgramFormData {
+  fullName: string;
+  email: string;
+  phone: string;
+  organization: string;
+  country: string;
+  professionalTitle?: string;
+}
+
+
 export interface BrochureSettings {
   _id: string;
   title: string;
@@ -25,15 +35,6 @@ export interface BrochureSettings {
   active: boolean;
   downloadCount: number;
   lastUpdated: string;
-}
-
-export interface ScientificProgramFormData {
-  fullName: string;
-  email: string;
-  phone: string;
-  organization: string;
-  country: string;
-  professionalTitle?: string;
 }
 
 export interface BrochureDownload {

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { getSiteSettingsForHeader, getLogoImageUrl, getFullBrandName } from '../getSiteSettings';
+import { getSiteSettingsForHeader, getLogoImageUrl, getFullBrandName } from '../helpers/getSiteSettings';
 import HeaderClient from './HeaderClient';
 
 // Force this component to be dynamic to prevent caching

@@ -29,8 +29,14 @@ import {
   getCustomContentSectionData,
   type CustomContentSectionData
 } from "./getCustomContentSectionStyling";
+
+import {
+  getPosterPresentersSettings,
+  type PosterPresentersSettingsType
+} from "./getPosterPresentersSettings";
 import FeaturedCommitteeMembers from '@/app/components/FeaturedCommitteeMembers';
 import FeaturedSpeakersSection from '@/app/components/FeaturedSpeakersSection';
+import FeaturedPosterPresentersSection from '@/app/components/FeaturedPosterPresentersSection';
 import ConferenceTracksSection from '@/app/components/ConferenceTracksSection';
 import NavigationBlocks from '@/app/components/NavigationBlocks';
 import VenueImageGallery from '@/app/components/VenueImageGallery';
@@ -42,7 +48,14 @@ import HeroSlideshow from "./components/HeroSlideshow";
 import ImageSection from "./components/ImageSection";
 import ContactAndAboutSection from "./components/ContactAndAboutSection";
 import MediaPartnersSection from "./components/MediaPartnersSection";
+import { renderRichText } from "./lib/renderRichText";
 import ConferenceAwardsSection from "./components/ConferenceAwardsSection";
+import SimilarConferencesSection from "./components/SimilarConferencesSection";
+import { PastConferenceCarousel } from "./components/PastConferenceCarousel";
+
+
+// ✅ Strapi — for PastConferenceCarousel (scroll)
+import { getPastConferenceGalleries, type PastConferenceGalleryType } from "./getPastConferencesImages";
 
 export default async function HomePage() {
   // Optimized parallel data fetching with error handling
@@ -66,7 +79,9 @@ export default async function HomePage() {
       journalStyling,
       customContentData,
       venueSettings,
-      conferencesSectionSettings
+      conferencesSectionSettings,
+      posterPresentersSettings,
+      carouselImagesFade
     ] = await Promise.allSettled([
       getConferenceEvents(12), // Will be filtered later based on settings
       getFeaturedPastConferences(4),
@@ -79,16 +94,18 @@ export default async function HomePage() {
       getJournalSectionStyling(),
       getCustomContentSectionData(),
       getVenueSettings(),
-      getConferencesSectionSettings()
+      getConferencesSectionSettings(),
+      getPosterPresentersSettings(),
+      getPastConferenceGalleries()
     ]);
 
     // Only log detailed results in development
     if (process.env.NODE_ENV === 'development') {
-      const failedFetches = [events, pastConferences, about, hero, conference, imageSection, siteSettings, pastConferencesStyling, journalStyling, customContentData]
-        .map((result, index) => {
-          const names = ['events', 'pastConferences', 'about', 'hero', 'conference', 'imageSection', 'siteSettings', 'pastConferencesStyling', 'journalStyling', 'customContentData'];
-          return result.status === 'rejected' ? names[index] : null;
-        })
+      const results = [events, pastConferences, about, hero, conference, imageSection, siteSettings, pastConferencesStyling, journalStyling, customContentData, posterPresentersSettings, venueSettings, conferencesSectionSettings,  carouselImagesFade];
+      const names = ['events', 'pastConferences', 'about', 'hero', 'conference', 'imageSection', 'siteSettings', 'pastConferencesStyling', 'journalStyling', 'customContentData', 'posterPresentersSettings', 'venueSettings', 'conferencesSectionSettings',  'carouselImagesFade'];
+
+      const failedFetches = results
+        .map((result, index) => result.status === 'rejected' ? names[index] : null)
         .filter(Boolean);
 
       if (failedFetches.length > 0) {
@@ -117,10 +134,12 @@ export default async function HomePage() {
       journalStyling: journalStyling.status === 'fulfilled' ? journalStyling.value : null,
       customContentData: customContentData.status === 'fulfilled' ? customContentData.value : null,
       venueSettings: venueSettings.status === 'fulfilled' ? venueSettings.value : null,
-      conferencesSectionSettings: conferencesSectionSettings.status === 'fulfilled' ? conferencesSectionSettings.value : null
+      conferencesSectionSettings: conferencesSectionSettings.status === 'fulfilled' ? conferencesSectionSettings.value : null,
+      posterPresentersSettings: posterPresentersSettings.status === 'fulfilled' ? posterPresentersSettings.value : null,
+      carouselImagesFade: carouselImagesFade.status === 'fulfilled' ? carouselImagesFade.value : [],
     };
 
-      // Filter events based on unified conferences section settings
+    // Filter events based on unified conferences section settings
     if (pageData.conferencesSectionSettings?.displaySettings) {
       const settings = pageData.conferencesSectionSettings.displaySettings;
       let filteredEvents = pageData.events;
@@ -155,6 +174,8 @@ export default async function HomePage() {
       customContentData={null}
       venueSettings={null}
       conferencesSectionSettings={null}
+      posterPresentersSettings={null}
+      carouselImagesFade={[]}
     />;
   }
 }
@@ -172,7 +193,9 @@ function HomePageContent({
   journalStyling,
   customContentData,
   venueSettings,
-  conferencesSectionSettings
+  conferencesSectionSettings,
+  posterPresentersSettings,
+  carouselImagesFade,
 }: {
   events: ConferenceEventType[];
   pastConferences: PastConferenceType[];
@@ -186,14 +209,30 @@ function HomePageContent({
   customContentData: CustomContentSectionData | null;
   venueSettings: any;
   conferencesSectionSettings: ConferencesSectionSettings | null;
+  posterPresentersSettings: PosterPresentersSettingsType | null;
+  carouselImagesFade: PastConferenceGalleryType[];
 }) {
   // Use fallback data if needed
   const safeImageSection = imageSection || getDefaultImageSection();
 
+  // ✅ Strapi — for PastConferenceCarousel (scroll) — already flat mapped, pass directly
+  const carouselImages = (carouselImagesFade ?? [])
+    .flatMap((gallery: any) =>
+      (gallery.galleryImages || [])
+        .filter((img: any) => !!img.url)
+        .map((img: any) => ({
+          src: img.url,
+          alt: img.alternativeText ?? gallery.title,
+          caption: img.caption ?? `${gallery.title} — ${gallery.location ?? ''}`,
+        }))
+    );
+
+    console.log('🚀 Carousel images:', carouselImages);
+
   return (
     <div className="min-h-screen bg-white">
       {/* 1. Hero Section with Proper Slideshow */}
-      <HeroSlideshow hero={hero} />
+      <HeroSlideshow hero={hero} about={about}/>
 
       {/* 2. Navigation Blocks Section */}
       <NavigationBlocks />
@@ -206,9 +245,9 @@ function HomePageContent({
               <div className="mb-6">
                 <span className="text-orange-500 font-semibold text-lg tracking-wide uppercase">About Us</span>
                 <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-slate-900 mt-2">
-                  {about?.primaryBrandName || 'Business'}{' '}
+                  {about?.primaryBrandName || 'Nursing'}{' '}
                   <span className="inline bg-gradient-to-r from-orange-500 to-orange-600 bg-clip-text text-transparent">
-                    {about?.secondaryBrandText || 'Summits 2027'}
+                    {about?.secondaryBrandText || 'Conference 2027'}
                   </span>
                 </h2>
               </div>
@@ -216,9 +255,8 @@ function HomePageContent({
               <div className="prose prose-lg text-slate-600 mb-8 max-w-none text-justify leading-7 tracking-normal">
                 {about?.description ? (
                   <div className="space-y-6">
-                    {/* Show truncated content from backend */}
                     <div className="text-lg leading-relaxed line-clamp-6 md:line-clamp-[10] lg:line-clamp-[12]">
-                      <PortableText value={about.description} />
+                      <div dangerouslySetInnerHTML={{ __html: renderRichText(about.description) }} />
                     </div>
                   </div>
                 ) : (
@@ -247,20 +285,6 @@ function HomePageContent({
                   </svg>
                 </Link>
 
-                {about?.showScientificProgramButton !== false && about?.scientificProgramPdfUrl ? (
-                  <a
-                    href={about.scientificProgramPdfUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center justify-center border-2 border-slate-300 text-slate-700 px-8 py-4 rounded-lg font-semibold text-lg hover:border-orange-500 hover:text-orange-600 transition-all duration-300"
-                  >
-                    {about?.scientificProgramLabel || 'Scientific Program'}
-                    <svg className="w-5 h-5 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h4m0 0v4m0-4L10 14" />
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 19h14a2 2 0 002-2V7" />
-                    </svg>
-                  </a>
-                ) : null}
               </div>
             </div>
 
@@ -275,6 +299,16 @@ function HomePageContent({
         </div>
       </section>
 
+      {carouselImages.length > 0 && (
+        <PastConferenceCarousel
+          images={carouselImages}
+          title="Past Conference Gallery"
+          scrollSpeed={60}
+        />
+      )}
+
+
+
       {/* 4. Organizing Committee Section */}
       <FeaturedCommitteeMembers />
 
@@ -283,6 +317,10 @@ function HomePageContent({
 
       {/* 6. Conference Sessions and Tracks Section */}
       <ConferenceTracksSection />
+
+      {posterPresentersSettings?.showPosterPresenters && posterPresentersSettings?.showOnHomepage && (
+        <FeaturedPosterPresentersSection settings={posterPresentersSettings} />
+      )}
 
       {/* 7 & 8. Venue & Location - Merged Section (Full-width stacked: Gallery on top, Info below) */}
       {(venueSettings?.venueImages && venueSettings.venueImages.length > 0) || venueSettings ? (
@@ -316,6 +354,7 @@ function HomePageContent({
         </section>
       ) : null}
 
+      {/* 8. Conference Awards */}
       <ConferenceAwardsSection />
 
       {/* 9. Event Schedule and Participation Benefits Section */}
@@ -395,14 +434,10 @@ function HomePageContent({
                 </>
               )}
             </h2>
-            {conferencesSectionSettings?.masterControl?.description && Array.isArray(conferencesSectionSettings.masterControl.description) ? (
-              <div className="text-lg md:text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed">
-                <PortableText value={conferencesSectionSettings.masterControl.description} />
-              </div>
-            ) : conference?.description && Array.isArray(conference.description) ? (
-              <div className="text-lg md:text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed">
-                <PortableText value={conference.description} />
-              </div>
+            {conferencesSectionSettings?.masterControl?.description ? (
+              <div className="text-lg md:text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed" dangerouslySetInnerHTML={{ __html: renderRichText(conferencesSectionSettings.masterControl.description) }} />
+            ) : conference?.description ? (
+              <div className="text-lg md:text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed" dangerouslySetInnerHTML={{ __html: renderRichText(conference.description) }} />
             ) : (
               <p className="text-lg md:text-xl text-slate-600 max-w-4xl mx-auto leading-relaxed">
                 We connect the Thoughts to Realizations – we conduct seminars, conferences as annual events that brings-in cross section of the world to share their efforts that impact the world that we live, to fellow intellectuals and other professionals who are transforming this world with their ideas for a better future.
@@ -731,7 +766,6 @@ function HomePageContent({
 
       {/* Contact and About Us Section */}
       <ContactAndAboutSection />
-
     </div>
   );
 }

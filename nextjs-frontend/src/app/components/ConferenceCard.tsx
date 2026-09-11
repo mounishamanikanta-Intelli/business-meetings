@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import Link from 'next/link';
 
 interface ConferenceCardProps {
   event: {
@@ -8,9 +9,9 @@ interface ConferenceCardProps {
     date: string;
     location: string;
     imageUrl?: string;
-    mainConferenceUrl?: string;
     registerNowUrl?: string;
     submitAbstractUrl?: string;
+    conferenceImageUrl?: string;
   };
 }
 
@@ -19,19 +20,23 @@ export default function ConferenceCard({ event }: ConferenceCardProps) {
     <div className="bg-white rounded-2xl overflow-hidden shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 card-hover conference-card min-h-[44px] focus:outline-none focus:ring-2 focus:ring-orange-500 focus:ring-offset-2">
       {event.imageUrl && (
         <div className="relative h-48 sm:h-52 md:h-48 overflow-hidden">
-          {event.imageLinkUrl && event.imageLinkUrl.trim() !== '' ? (
-            <a href={event.imageLinkUrl} className="block w-full h-full" title={`External link to ${event.imageLinkUrl}`} target="_blank" rel="noopener noreferrer">
+          {event.conferenceImageUrl ? (
+            <a
+              href={event.conferenceImageUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block w-full h-full"
+            >
               <Image
                 src={event.imageUrl}
                 alt={event.title}
                 width={400}
                 height={250}
-                className="w-full h-full object-cover"
+                className="w-full h-full object-cover cursor-pointer"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
             </a>
           ) : (
-            <div className="block w-full h-full cursor-default">
+            <Link href={`/events/${event.slug.current}`} className="block w-full h-full">
               <Image
                 src={event.imageUrl}
                 alt={event.title}
@@ -39,19 +44,24 @@ export default function ConferenceCard({ event }: ConferenceCardProps) {
                 height={250}
                 className="w-full h-full object-cover"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
-            </div>
+            </Link>
           )}
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent pointer-events-none"></div>
         </div>
       )}
-        <div className="p-4 sm:p-6">
-          {event.imageLinkUrl && event.imageLinkUrl.trim() !== '' ? (
-            <a href={event.imageLinkUrl} className="block" title={`External link to ${event.imageLinkUrl}`} target="_blank" rel="noopener noreferrer">
-              <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3 line-clamp-2 leading-tight hover:text-orange-600 transition-colors">{event.title}</h3>
-            </a>
-          ) : (
-            <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3 line-clamp-2 leading-tight">{event.title}</h3>
-          )}
+      <div className="p-4 sm:p-6">
+        {event.conferenceImageUrl ? (
+          <a
+            href={event.conferenceImageUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-lg sm:text-xl font-bold text-gray-900 hover:text-orange-600 mb-2 sm:mb-3 leading-tight transition-colors duration-200 cursor-pointer block conference-title-wrap !whitespace-normal !text-left"
+          >
+            {event.title}
+          </a>
+        ) : (
+          <h3 className="text-lg sm:text-xl font-bold text-gray-900 mb-2 sm:mb-3 leading-tight conference-title-wrap">{event.title}</h3>
+        )}
           <div className="flex items-center text-gray-600 mb-2 sm:mb-3">
             <svg className="w-4 h-4 mr-2 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
@@ -81,7 +91,10 @@ export default function ConferenceCard({ event }: ConferenceCardProps) {
             {event.registerNowUrl && event.registerNowUrl.trim() !== '' ? (
               <a
                 href={event.registerNowUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex-1 bg-gradient-to-r from-orange-500 to-orange-600 text-white px-4 py-2 rounded-lg font-medium hover:from-orange-600 hover:to-orange-700 transition-all duration-300 text-sm text-center"
+
               >
                 Register Now
               </a>
@@ -98,7 +111,10 @@ export default function ConferenceCard({ event }: ConferenceCardProps) {
             {event.submitAbstractUrl && event.submitAbstractUrl.trim() !== '' ? (
               <a
                 href={event.submitAbstractUrl}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition-colors text-sm text-center"
+
               >
                 Submit Abstract
               </a>
@@ -113,6 +129,6 @@ export default function ConferenceCard({ event }: ConferenceCardProps) {
             )}
           </div>
         </div>
-      </div>
+    </div>
   );
 }

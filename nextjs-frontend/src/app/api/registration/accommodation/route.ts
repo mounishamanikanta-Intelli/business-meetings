@@ -1,30 +1,19 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { client } from '@/app/sanity/client';
+import { NextResponse } from 'next/server';
+import { strapiGet, unwrapList, mediaUrl } from '@/app/lib/strapiClient';
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   try {
-    console.log('📝 Fetching accommodation options...');
-
-    // Fetch accommodation options from Sanity
-    const query = `*[_type == "accommodationOptions"] | order(displayOrder asc) {
-      _id,
-      hotelName,
-      description,
-      pricing,
-      amenities,
-      location,
-      isActive,
-      displayOrder,
-      maxRooms,
-      currentBookings,
-      availableFrom,
-      availableUntil,
-      images
-    }`;
-
-    const accommodations = await client.fetch(query);
-
-    console.log('✅ Accommodation options fetched successfully:', accommodations.length);
+    const res = await strapiGet('accommodation-options', {
+      'filters[isActive][$eq]': true,
+      'sort': 'displayOrder:asc',
+      'populate': 'images',
+    });
+    const accommodations = unwrapList(res).map((a: any) => ({
+      ...a,
+      images: Array.isArray(a.images)
+        ? a.images.map((img: any) => ({ ...img, url: mediaUrl(img) }))
+        : [],
+    }));
 
     return NextResponse.json(accommodations);
   } catch (error) {

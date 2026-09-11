@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { getSiteSettings, type SiteSettings } from '../getSiteSettings';
+import { getSiteSettings, type SiteSettings } from '../helpers/getSiteSettings';
 
 export default function ContactForm() {
   const [formData, setFormData] = useState({
@@ -90,7 +90,7 @@ export default function ContactForm() {
       }
 
       // Reset form on success
-      setFormData({ name: '', email: '', phone: '', subject: '', message: '' });
+      setFormData({ name: '', email: '', phone: '', subject: '', message: '' ,fromWebsite: process.env.NEXT_PUBLIC_BASE_URL});
       setValidationErrors({});
       setSubmitStatus('success');
 
@@ -271,7 +271,8 @@ function ContactFormFooter() {
   React.useEffect(() => {
     const fetchSiteSettings = async () => {
       try {
-        const settings = await getSiteSettings();
+        const response = await fetch('/api/site-settings');
+        const settings = await response.json();
         setSiteSettings(settings);
       } catch (error) {
         console.error('Error fetching site settings for contact form:', error);

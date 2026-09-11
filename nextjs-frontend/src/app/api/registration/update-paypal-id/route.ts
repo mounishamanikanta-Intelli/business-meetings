@@ -1,10 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { writeClient } from '@/app/sanity/client';
-
-/**
- * Update Registration with PayPal Order ID
- * This endpoint updates a registration's ID from temporary to PayPal order ID
- */
+import { strapiGet, strapiPut, unwrapList } from '@/app/lib/strapiClient';
 
 interface UpdatePayPalIdRequest {
   tempRegistrationId: string;
@@ -15,11 +10,9 @@ interface UpdatePayPalIdRequest {
 export async function POST(request: NextRequest) {
   try {
     console.log('🔄 Updating registration with PayPal order ID...');
-
     const body: UpdatePayPalIdRequest = await request.json();
     const { tempRegistrationId, paypalOrderId, paymentStatus = 'pending' } = body;
 
-    // Validate request data
     if (!tempRegistrationId || !paypalOrderId) {
       return NextResponse.json(
         { error: 'Missing required fields: tempRegistrationId, paypalOrderId' },
@@ -27,80 +20,46 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Validate PayPal order ID format (should be PayPal's format)
-    if (!paypalOrderId.match(/^[A-Z0-9]{17}$/)) {
-      console.log('⚠️ PayPal order ID format validation relaxed for:', paypalOrderId);
-      // Don't fail, just log - PayPal IDs can have different formats
-    }
+    // Find existing registration
+    const existing = await strapiGet('conference-registrations', {
+      'filters[$or][0][registrationId][$eq]': tempRegistrationId,
+      'filters[$or][1][paypalOrderId][$eq]': tempRegistrationId,
+      'pagination[limit]': '1',
+    });
+    const list = unwrapList(existing);
 
-    // Find the registration with the temporary ID
-    const existingRegistration = await writeClient.fetch(
-        `*[_type == "conferenceRegistration" && ( registrationId == $registrationId ||
-      paypalOrderId == $registrationId )][0]`,
-      { registrationId: tempRegistrationId }
-    );
-
-    if (!existingRegistration) {
-      console.error('❌ Registration not found with temp ID:', tempRegistrationId);
+    if (!list.length) {
       return NextResponse.json(
         { error: 'Registration not found with provided temporary ID' },
         { status: 404 }
       );
     }
 
-    // Check if PayPal order ID is already in use
-    const duplicateCheck = await writeClient.fetch(
-      `*[_type == "conferenceRegistration" && registrationId == $paypalOrderId][0]`,
-      { paypalOrderId }
-    );
+    const reg = list[0];
 
-    if (duplicateCheck) {
-      console.error('❌ PayPal order ID already in use:', paypalOrderId);
-      return NextResponse.json(
-        { error: 'PayPal order ID already exists in system' },
-        { status: 409 }
-      );
-    }
-
-    // Update the registration with PayPal order ID
-    const updateResult = await writeClient
-      .patch(existingRegistration._id)
-      .set({
-        registrationId: paypalOrderId,
-        paymentStatus: paymentStatus,
-        paypalOrderId: paypalOrderId,
-        updatedAt: new Date().toISOString(),
-        paymentInitiatedAt: new Date().toISOString()
-      })
-      .commit();
-
-    console.log('✅ Registration updated with PayPal order ID:', {
-      documentId: existingRegistration._id,
-      oldId: tempRegistrationId,
-      newId: paypalOrderId,
-      paymentStatus
+    // Only update paypalOrderId — never overwrite registrationId
+    await strapiPut(`conference-registrations/${reg.documentId}`, {
+      paymentStatus,
+      paypalOrderId,
+      paymentInitiatedAt: new Date().toISOString(),
+      lastUpdated: new Date().toISOString(),
     });
 
+    console.log('✅ Registration updated with PayPal order ID:', paypalOrderId);
     return NextResponse.json({
       success: true,
       message: 'Registration updated with PayPal order ID',
       data: {
-        documentId: updateResult._id,
-        oldRegistrationId: tempRegistrationId,
-        newRegistrationId: paypalOrderId,
+        documentId: reg.documentId,
+        registrationId: reg.registrationId,
+        paypalOrderId,
         paymentStatus,
-        updatedAt: updateResult.updatedAt
-      }
+      },
     });
-
   } catch (error) {
     console.error('❌ Error updating registration with PayPal order ID:', error);
-    
     return NextResponse.json(
-      { 
-        error: 'Failed to update registration with PayPal order ID',
-        message: error instanceof Error ? error.message : 'Unknown error occurred',
-      },
+      { error: 'Failed to update registration with PayPal order ID', message: error instanceof Error ? error.message : 'Unknown error' },
       { status: 500 }
     );
   }

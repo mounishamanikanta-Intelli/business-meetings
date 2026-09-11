@@ -1,4 +1,4 @@
-import { client } from "./sanity/client";
+import { strapiGet, unwrapSingle } from '@/app/lib/strapiClient';
 
 export interface ConferenceGallerySettings {
   _id: string;
@@ -9,45 +9,37 @@ export interface ConferenceGallerySettings {
   showInMenu: boolean;
 }
 
-// Get the conference gallery settings
 export async function getConferenceGallerySettings(): Promise<ConferenceGallerySettings | null> {
-    try {
-      const query = `*[_type == "pastConferenceGallery"][0]{
-        _id,
-        galleryTitle,
-        conferenceDate,
-        conferenceLocation,
-        activeGallery,
-        showInMenu
-      }`;
-
-      const data = await client.fetch(query, {}, {
-        next: {
-          revalidate: 300, // Cache for 5    minutes
-          tags: ['conference-gallery-settings']
-        }
-      });
-
-      return data || null;
-    } catch (error) {
-      console.error('Error fetching conference gallery settings:', error);
-      return null;
-    }
-  }
-
-  export async function getConferenceGallerySettingsWithFallback(): Promise<ConferenceGallerySettings> {
-    const settings = await getConferenceGallerySettings();
-    return settings || getDefaultConferenceGallerySettings();
-  }
-
-  // Get default conference gallery settings (fallback)
-  export function getDefaultConferenceGallerySettings(): ConferenceGallerySettings {
+  try {
+    const response = await strapiGet('gallery-setting');
+    const raw = unwrapSingle(response);
+    if (!raw) return null;
     return {
-      _id: 'default',
-      galleryTitle: 'Conference Gallery',
-      conferenceDate: '2025-06-23',
-      conferenceLocation: 'Hotel Indigo Kuala Lumpur On The Park',
-      activeGallery: true,
-      showInMenu: true,
+      _id: raw.documentId,
+      galleryTitle: raw.galleryTitle || '',
+      conferenceDate: raw.conferenceDate || '',
+      conferenceLocation: raw.conferenceLocation || '',
+      activeGallery: raw.activeGallery === true,
+      showInMenu: raw.showInMenu === true,
     };
-  } 
+  } catch (error) {
+    console.error('Error fetching conference gallery settings:', error);
+    return null;
+  }
+}
+
+export async function getConferenceGallerySettingsWithFallback(): Promise<ConferenceGallerySettings> {
+  const settings = await getConferenceGallerySettings();
+  return settings || getDefaultConferenceGallerySettings();
+}
+
+export function getDefaultConferenceGallerySettings(): ConferenceGallerySettings {
+  return {
+    _id: 'default',
+    galleryTitle: 'Conference Gallery',
+    conferenceDate: '2027-06-23',
+    conferenceLocation: 'Hotel Indigo Kuala Lumpur On The Park',
+    activeGallery: true,
+    showInMenu: true,
+  };
+}

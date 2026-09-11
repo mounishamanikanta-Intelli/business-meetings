@@ -11,7 +11,7 @@ async function verifyPort(port) {
     console.log('🔗 Testing APIs...');
     const [conferencesResponse, tiersResponse] = await Promise.all([
       fetch(`http://localhost:${port}/api/conferences`),
-      fetch(`http://localhost:${port}/api/sponsorship-tiers`)
+      fetch(`http://localhost:${port}/api/sponsorship-exhibitor-tiers`)
     ]);
     
     const conferences = await conferencesResponse.json();
@@ -27,7 +27,7 @@ async function verifyPort(port) {
     
     // Test frontend page
     console.log('🌐 Testing Frontend Page...');
-    const pageResponse = await fetch(`http://localhost:${port}/sponsorship/register`);
+    const pageResponse = await fetch(`http://localhost:${port}/sponsorship-exhibitor/register`);
     console.log(`✅ Page Status: ${pageResponse.status}`);
     
     // Verify expected data

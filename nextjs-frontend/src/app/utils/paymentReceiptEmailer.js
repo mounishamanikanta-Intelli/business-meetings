@@ -1,5 +1,4 @@
 const nodemailer = require('nodemailer');
-const { createClient } = require('next-sanity');
 
 // Import jsPDF for PDF generation
 let jsPDF;
@@ -32,23 +31,67 @@ const BRAND_COLORS = {
   success: '#28a745'
 };
 
-// Sanity client configuration - DYNAMIC from environment
-const sanityClient = createClient({
-  projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'zt8218vh',
-  dataset: process.env.NEXT_PUBLIC_SANITY_DATASET || 'production',
-  apiVersion: process.env.NEXT_PUBLIC_SANITY_API_VERSION || '2023-05-03',
-  useCdn: true,
-  token: process.env.SANITY_API_TOKEN, // For authenticated requests
-});
+// Strapi REST helpers
+const STRAPI_URL = (process.env.STRAPI_URL || 'http://localhost:1337').replace(/\/$/, '');
+const STRAPI_API_TOKEN = process.env.STRAPI_API_TOKEN || '';
 
-// Sanity write client for uploading PDFs
-const sanityWriteClient = createClient({
-  projectId: process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'n3no08m3',
-  dataset: process.env.NEXT_PUBLIC_SANITY_DATASET || 'production',
-  apiVersion: process.env.NEXT_PUBLIC_SANITY_API_VERSION || '2023-05-03',
-  useCdn: false,
-  token: process.env.SANITY_API_TOKEN, // Required for uploads
-});
+async function strapiGet(endpoint, params = {}) {
+  const url = new URL(`${STRAPI_URL}/api/${endpoint}`);
+  Object.entries(params).forEach(([k, v]) => url.searchParams.set(k, String(v)));
+  const res = await fetch(url.toString(), {
+    headers: { Authorization: `Bearer ${STRAPI_API_TOKEN}` },
+    cache: 'no-store',
+  });
+  if (!res.ok) throw new Error(`Strapi GET /${endpoint} → ${res.status}`);
+  return res.json();
+}
+
+async function strapiPut(endpoint, data) {
+  const res = await fetch(`${STRAPI_URL}/api/${endpoint}`, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${STRAPI_API_TOKEN}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ data }),
+  });
+  if (!res.ok) throw new Error(`Strapi PUT /${endpoint} → ${res.status}`);
+  return res.json();
+}
+
+async function strapiUploadPDF(buffer, filename) {
+  const boundary = `----FormBoundary${Date.now()}`;
+  const CRLF = '\r\n';
+  const headerPart =
+    `--${boundary}${CRLF}` +
+    `Content-Disposition: form-data; name="files"; filename="${filename}"${CRLF}` +
+    `Content-Type: application/pdf${CRLF}${CRLF}`;
+  const body = Buffer.concat([
+    Buffer.from(headerPart),
+    Buffer.isBuffer(buffer) ? buffer : Buffer.from(buffer),
+    Buffer.from(`${CRLF}--${boundary}--${CRLF}`),
+  ]);
+  const res = await fetch(`${STRAPI_URL}/api/upload`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${STRAPI_API_TOKEN}`,
+      'Content-Type': `multipart/form-data; boundary=${boundary}`,
+      'Content-Length': body.length.toString(),
+    },
+    body,
+  });
+  if (!res.ok) throw new Error(`Strapi upload → ${res.status}`);
+  const result = await res.json();
+  return Array.isArray(result) ? result[0] : result;
+}
+
+function strapiMediaUrl(field) {
+  if (!field) return null;
+  const url = field.url || null;
+  if (!url) return null;
+  if (url.startsWith('http')) return url.split('?')[0];
+  return `${STRAPI_URL}${url.split('?')[0]}`;
+}
 
 /**
  * UNIFIED BLUE HEADER PDF GENERATION - SINGLE SOURCE OF TRUTH
@@ -67,80 +110,40 @@ async function generateReceiptPDF(paymentData, registrationData, footerLogo) {
 }
 
 /**
- * Upload PDF buffer to Sanity CMS as an asset
+ * Upload PDF buffer to Strapi media library
  */
-async function uploadPDFToSanity(pdfBuffer, filename) {
+async function uploadPDFToStrapi(pdfBuffer, filename) {
   try {
-    console.log(`📤 Uploading PDF to Sanity: ${filename}`);
-
-    if (!process.env.SANITY_API_TOKEN) {
-      console.warn('⚠️  SANITY_API_TOKEN not found, cannot upload PDF');
+    console.log(`📤 Uploading PDF to Strapi: ${filename}`);
+    if (!STRAPI_API_TOKEN) {
+      console.warn('⚠️  STRAPI_API_TOKEN not found, cannot upload PDF');
       return null;
     }
-
-    // Upload the PDF as an asset
-    const asset = await sanityWriteClient.assets.upload('file', pdfBuffer, {
-      filename: filename,
-      contentType: 'application/pdf'
-    });
-
-    console.log(`✅ PDF uploaded to Sanity successfully: ${asset._id}`);
+    const asset = await strapiUploadPDF(pdfBuffer, filename);
+    console.log(`✅ PDF uploaded to Strapi successfully: ${asset?.id}`);
     return asset;
-
   } catch (error) {
-    console.error('❌ Failed to upload PDF to Sanity:', error.message);
+    console.error('❌ Failed to upload PDF to Strapi:', error.message);
     return null;
   }
 }
 
 /**
- * Update registration record with PDF receipt asset
+ * Update conference-registration record in Strapi with the uploaded PDF file id
  */
-async function updateRegistrationWithPDF(registrationId, pdfAsset) {
+async function updateRegistrationWithPDF(registrationDocumentId, pdfAsset) {
   try {
-    console.log(`🔄 Updating registration ${registrationId} with PDF asset...`);
-
-    if (!pdfAsset || !process.env.SANITY_API_TOKEN) {
+    console.log(`🔄 Updating registration ${registrationDocumentId} with PDF asset...`);
+    if (!pdfAsset || !STRAPI_API_TOKEN) {
       console.warn('⚠️  Cannot update registration: missing PDF asset or API token');
       return false;
     }
-
-    // Find the registration document
-    const registration = await sanityWriteClient.fetch(
-      `*[_type == "conferenceRegistration" && (_id == $id || registrationId == $regId)][0]`,
-      { id: registrationId, regId: registrationId }
-    );
-
-    if (!registration) {
-      console.warn(`⚠️  Registration not found: ${registrationId}`);
-      return false;
-    }
-
-    // Update the registration with PDF asset
-    const updateData = {
-      pdfReceipt: {
-        _type: 'file',
-        asset: {
-          _type: 'reference',
-          _ref: pdfAsset._id
-        }
-      },
-      // Also update the registrationTable data
-      'registrationTable.pdfReceiptFile': {
-        _type: 'file',
-        asset: {
-          _type: 'reference',
-          _ref: pdfAsset._id
-        }
-      },
-      lastUpdated: new Date().toISOString()
-    };
-
-    await sanityWriteClient.patch(registration._id).set(updateData).commit();
-
-    console.log(`✅ Registration updated with PDF asset: ${registration._id}`);
+    await strapiPut(`conference-registrations/${registrationDocumentId}`, {
+      pdfReceipt: pdfAsset.id,
+      lastUpdated: new Date().toISOString(),
+    });
+    console.log(`✅ Registration updated with PDF asset: ${registrationDocumentId}`);
     return true;
-
   } catch (error) {
     console.error('❌ Failed to update registration with PDF:', error.message);
     return false;
@@ -148,72 +151,42 @@ async function updateRegistrationWithPDF(registrationId, pdfAsset) {
 }
 
 /**
- * Fetch dynamic site settings from Sanity CMS
+ * Fetch site settings from Strapi
  */
 async function getSiteSettings() {
   try {
-    const query = `*[_type == "siteSettings"][0]{
-      _id,
-      logo{
-        asset->{
-          _id,
-          url
-        },
-        alt
-      },
-      contactInfo{
-        email,
-        phone,
-        address
-      },
-      footerContent{
-        footerLogo{
-          asset->{
-            _id,
-            url
-          },
-          alt
-        }
-      },
-      adminSettings{
-        emailSettings{
-          smtpHost,
-          smtpPort,
-          smtpUser,
-          smtpSecure,
-          fromEmail,
-          fromName
-        }
-      }
-    }`;
-
-    const siteSettings = await sanityClient.fetch(query);
-    console.log('✅ Site settings fetched from Sanity CMS');
-    return siteSettings;
+    const res = await strapiGet('site-setting', {
+      'populate[0]': 'footerLogo',
+      'populate[1]': 'logo',
+    });
+    const raw = res?.data;
+    if (!raw) return null;
+    return {
+      footerLogo: raw.footerLogo ? { url: strapiMediaUrl(raw.footerLogo), alt: raw.footerLogo.alternativeText } : null,
+      logo: raw.logo ? { url: strapiMediaUrl(raw.logo), alt: raw.logo.alternativeText } : null,
+      contactEmail: raw.contactEmail,
+    };
   } catch (error) {
-    console.error('⚠️  Failed to fetch site settings from Sanity:', error.message);
+    console.error('⚠️  Failed to fetch site settings from Strapi:', error.message);
     return null;
   }
 }
 
 /**
- * Get footer logo from site settings
+ * Get footer logo from Strapi site settings
  */
 async function getFooterLogo() {
   try {
     const siteSettings = await getSiteSettings();
-    const footerLogo = siteSettings?.footerContent?.footerLogo;
-
-    if (footerLogo?.asset?.url) {
-      return {
-        url: footerLogo.asset.url,
-        alt: footerLogo.alt || 'Intelli Global Conferences Logo'
-      };
+    if (siteSettings?.footerLogo?.url) {
+      return { url: siteSettings.footerLogo.url, alt: siteSettings.footerLogo.alt || 'Intelli Global Conferences Logo' };
     }
-
+    if (siteSettings?.logo?.url) {
+      return { url: siteSettings.logo.url, alt: siteSettings.logo.alt || 'Intelli Global Conferences Logo' };
+    }
     return null;
   } catch (error) {
-    console.error('⚠️  Failed to fetch footer logo from Sanity:', error.message);
+    console.error('⚠️  Failed to fetch footer logo from Strapi:', error.message);
     return null;
   }
 }
@@ -422,7 +395,7 @@ async function sendPaymentReceiptEmail(paymentData, registrationData, recipientE
     const mailOptions = {
       from: `"${receiptSettings.companyName || 'Intelli Global Conferences'}" <${receiptSettings.emailSettings?.senderEmail || process.env.SMTP_USER || 'contactus@intelliglobalconferences.com'}>`,
       to: recipientEmail,
-      subject: `✅ Payment Receipt - ${receiptSettings.conferenceTitle || 'International Nursing Conference 2025'}`,
+      subject: `✅ Payment Receipt - ${receiptSettings.conferenceTitle || 'International Business Conference 2027'}`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -519,7 +492,7 @@ async function sendPaymentReceiptEmail(paymentData, registrationData, recipientE
             
             <!-- Conference Title - DYNAMIC from Sanity -->
             <div style="padding: 20px; background-color: #ffffff;">
-              <h2 style="margin: 0; font-size: 18px; color: #333; font-weight: bold;">${receiptSettings.conferenceTitle || 'International Nursing Conference 2025'}</h2>
+              <h2 style="margin: 0; font-size: 18px; color: #333; font-weight: bold;">${receiptSettings.conferenceTitle || 'International Business Conference 2027'}</h2>
             </div>
             
             <!-- Payment Information -->
@@ -638,7 +611,7 @@ async function sendPaymentReceiptEmail(paymentData, registrationData, recipientE
 
               <!-- Copyright - Separate line -->
               <p style="margin: 0 0 8px 0; font-size: 10px; color: #666;">
-                © 2025 ${receiptSettings.conferenceTitle || 'International Nursing Conference 2025'}
+                © 2027 ${receiptSettings.conferenceTitle || 'International Business Conference 2027'}
               </p>
 
               <!-- Generation Date - Separate line -->
@@ -660,7 +633,7 @@ async function sendPaymentReceiptEmail(paymentData, registrationData, recipientE
         </html>
       `,
       text: `
-PAYMENT RECEIPT - ${receiptSettings.conferenceTitle || 'International Nursing Conference 2025'}
+PAYMENT RECEIPT - ${receiptSettings.conferenceTitle || 'International Business Conference 2027'}
 
 PAYMENT INFORMATION:
 Transaction ID: ${paymentData.transactionId || 'N/A'}
@@ -692,7 +665,7 @@ Total Amount: ${paymentData.currency || 'USD'} ${paymentData.amount || '0.00'}
 CONTACT INFORMATION:
 Email: ${receiptSettings.contactInformation?.supportEmail || 'contactus@intelliglobalconferences.com'}
 
-© 2025 ${receiptSettings.conferenceTitle || 'International Nursing Conference 2025'}
+© 2027 ${receiptSettings.conferenceTitle || 'International Business Conference 2027'}
 Generated on: ${new Date().toLocaleString()}
       `,
       attachments: pdfBuffer ? [
@@ -704,26 +677,27 @@ Generated on: ${new Date().toLocaleString()}
       ] : []
     };
 
-    // Upload PDF to Sanity BEFORE email — persists regardless of email delivery outcome
+    const result = await transporter.sendMail(mailOptions);
+
+    // Upload PDF to Strapi after successful email sending
     let pdfUploaded = false;
     let pdfAssetId = null;
 
-    if (pdfBuffer && registrationData._id) {
+    const _registrationDocId = registrationData?.documentId || registrationData?._id;
+    if (pdfBuffer && _registrationDocId) {
       const filename = `receipt_${registrationData.registrationId || 'unknown'}_${Date.now()}.pdf`;
-      const pdfAsset = await uploadPDFToSanity(pdfBuffer, filename);
+      const pdfAsset = await uploadPDFToStrapi(pdfBuffer, filename);
 
       if (pdfAsset) {
-        const updateSuccess = await updateRegistrationWithPDF(registrationData._id, pdfAsset);
+        const updateSuccess = await updateRegistrationWithPDF(_registrationDocId, pdfAsset);
         pdfUploaded = updateSuccess;
-        pdfAssetId = pdfAsset._id;
+        pdfAssetId = pdfAsset.id;
 
         if (updateSuccess) {
-          console.log(`✅ PDF receipt stored in Sanity for registration: ${registrationData._id}`);
+          console.log(`✅ PDF receipt stored in Strapi for registration: ${_registrationDocId}`);
         }
       }
     }
-
-    const result = await transporter.sendMail(mailOptions);
 
     return {
       success: true,
@@ -755,12 +729,16 @@ async function sendPaymentReceiptEmailWithRealData(paymentData, registrationData
   try {
     console.log('🚀 Sending payment receipt with REAL dynamic data...');
 
+    // Strapi v5 uses documentId, not _id — resolve the correct identifier once
+    const registrationDocId = registrationData?.documentId || registrationData?._id;
+
     // Enhanced validation and logging
     console.log('📋 Input validation:', {
       hasPaymentData: !!paymentData,
       hasRegistrationData: !!registrationData,
       hasRecipientEmail: !!recipientEmail,
-      registrationId: registrationData?._id || registrationData?.registrationId,
+      registrationDocId,
+      registrationId: registrationData?.registrationId,
       transactionId: paymentData?.transactionId
     });
 
@@ -882,7 +860,7 @@ async function sendPaymentReceiptEmailWithRealData(paymentData, registrationData
     const mailOptions = {
       from: `"${emailConfig.fromName}" <${emailConfig.fromEmail}>`,
       to: recipientEmail,
-      subject: `✅ Payment Receipt - ${receiptSettings.conferenceTitle || 'International Nursing Conference 2025'}`,
+      subject: `✅ Payment Receipt - ${receiptSettings.conferenceTitle || 'International Business Conference 2027'}`,
       // Updated mailOptions.html in sendPaymentReceiptEmailWithRealData function:
 
       html: `
@@ -925,7 +903,7 @@ async function sendPaymentReceiptEmailWithRealData(paymentData, registrationData
     <tr>
       <td colspan="2" style="background: #f8f9fa; padding: 15px 30px; border-bottom: 1px solid #dee2e6;">
         <div style="font-size: 18px; font-weight: 700; color: #1a1a1a; margin: 0;">
-          ${receiptSettings.conferenceTitle || 'Global summit on Traditional and Alternative Medicine 2026'}
+          ${receiptSettings.conferenceTitle || 'Global summit on Traditional and Alternative Medicine 2027'}
         </div>
       </td>
     </tr>
@@ -1096,7 +1074,7 @@ async function sendPaymentReceiptEmailWithRealData(paymentData, registrationData
 </html>
     `,
       text: `
-PAYMENT RECEIPT - ${receiptSettings.conferenceTitle || 'International Nursing Conference 2025'}
+PAYMENT RECEIPT - ${receiptSettings.conferenceTitle || 'International Business Conference 2027'}
 
 PAYMENT INFORMATION:
 Transaction ID: ${paymentData.transactionId || 'N/A'}
@@ -1124,7 +1102,7 @@ Check-Out Date: ${registrationData.checkOutDate || 'N/A'}
 CONTACT INFORMATION:
 Email: ${emailConfig.fromEmail}
 
-© 2025 ${receiptSettings.conferenceTitle || 'International Nursing Conference 2025'}
+© 2027 ${receiptSettings.conferenceTitle || 'International Business Conference 2027'}
 Generated on: ${new Date().toLocaleString()}
       `,
       attachments: pdfBuffer ? [
@@ -1136,48 +1114,50 @@ Generated on: ${new Date().toLocaleString()}
       ] : []
     };
 
-    // Upload PDF to Sanity BEFORE email — persists regardless of email delivery outcome
+    const result = await transporter.sendMail(mailOptions);
+
+    // Upload PDF to Strapi after successful email sending
     let pdfUploaded = false;
     let pdfAssetId = null;
 
-    console.log('📤 Starting PDF upload to Sanity...');
+    console.log('📤 Starting PDF upload to Strapi...');
     console.log('📋 PDF upload conditions:', {
       hasPdfBuffer: !!pdfBuffer,
       pdfBufferSize: pdfBuffer ? pdfBuffer.length : 0,
-      hasRegistrationId: !!registrationData._id,
-      registrationId: registrationData._id,
-      hasSanityToken: !!process.env.SANITY_API_TOKEN
+      hasRegistrationDocId: !!registrationDocId,
+      registrationDocId,
+      hasStrapiToken: !!STRAPI_API_TOKEN
     });
 
-    if (pdfBuffer && registrationData._id) {
+    if (pdfBuffer && registrationDocId) {
       try {
-        const filename = `receipt_${registrationData.registrationId || registrationData._id || 'unknown'}_${Date.now()}.pdf`;
+        const filename = `receipt_${registrationData.registrationId || registrationDocId || 'unknown'}_${Date.now()}.pdf`;
         console.log(`📤 Uploading PDF: ${filename}`);
 
-        const pdfAsset = await uploadPDFToSanity(pdfBuffer, filename);
+        const pdfAsset = await uploadPDFToStrapi(pdfBuffer, filename);
 
         if (pdfAsset) {
-          console.log(`✅ PDF uploaded successfully: ${pdfAsset._id}`);
+          console.log(`✅ PDF uploaded successfully: ${pdfAsset.id}`);
 
-          const updateSuccess = await updateRegistrationWithPDF(registrationData._id, pdfAsset);
+          const updateSuccess = await updateRegistrationWithPDF(registrationDocId, pdfAsset);
           pdfUploaded = updateSuccess;
-          pdfAssetId = pdfAsset._id;
+          pdfAssetId = pdfAsset.id;
 
           if (updateSuccess) {
-            console.log(`✅ PDF receipt stored in Sanity for registration: ${registrationData._id}`);
+            console.log(`✅ PDF receipt stored in Strapi for registration: ${registrationDocId}`);
           } else {
-            console.error(`❌ Failed to link PDF to registration: ${registrationData._id}`);
+            console.error(`❌ Failed to link PDF to registration: ${registrationDocId}`);
           }
         } else {
-          console.error('❌ PDF upload to Sanity failed');
+          console.error('❌ PDF upload to Strapi failed');
         }
       } catch (pdfUploadError) {
         console.error('❌ PDF upload process failed:', pdfUploadError.message);
         console.error('📋 PDF upload error details:', {
           error: pdfUploadError.message,
           stack: pdfUploadError.stack,
-          registrationId: registrationData._id,
-          hasSanityToken: !!process.env.SANITY_API_TOKEN
+          registrationDocId,
+          hasStrapiToken: !!STRAPI_API_TOKEN
         });
       }
     } else {
@@ -1186,8 +1166,6 @@ Generated on: ${new Date().toLocaleString()}
       if (!registrationData._id) reasons.push('Missing registration _id');
       console.warn(`⚠️  Skipping PDF upload: ${reasons.join(', ')}`);
     }
-
-    const result = await transporter.sendMail(mailOptions);
 
     return {
       success: true,
@@ -1352,6 +1330,6 @@ module.exports = {
   generateReceiptPDF,
   generateUnifiedReceiptPDF, // NEW: Unified PDF generation
   getProductionEmailConfig, // NEW: Production email config
-  uploadPDFToSanity, // CRITICAL FIX: Export PDF upload function
+  uploadPDFToStrapi, // CRITICAL FIX: Export PDF upload function
   updateRegistrationWithPDF // CRITICAL FIX: Export PDF update function
 };

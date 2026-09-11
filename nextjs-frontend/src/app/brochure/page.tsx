@@ -1,7 +1,7 @@
 import { Metadata } from 'next';
 import Image from 'next/image';
 import BrochureDownloadForm from './BrochureDownloadForm';
-import { getSiteSettings, getFullBrandName } from '../getSiteSettings';
+import { getSiteSettings, getFullBrandName } from '../helpers/getSiteSettings';
 import { getHeroSection } from '../getHeroSection';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: `Download Brochure | ${fullBrandName}`,
     description: 'Download our comprehensive conference brochure to learn more about upcoming events, speakers, and opportunities.',
-    keywords: 'conference brochure, download, nursing conferences, medical events, healthcare',
+    keywords: 'conference brochure, download, Business conferences, medical events, healthcare',
     openGraph: {
       title: 'Download Conference Brochure',
       description: 'Get detailed information about our upcoming conferences and events.',
@@ -112,7 +112,7 @@ function BrochureHeroClient({ imageUrl, overlayPercent , conferenceData }: { ima
       />
       <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col items-center text-center">
-          <h1 className="uppercase text-2xl md:text-4xl font-extrabold text-white tracking-wide drop-shadow-md">
+          <h1 className="uppercase text-3xl md:text-5xl font-extrabold text-white tracking-wide drop-shadow-md">
             {conferenceData?.conferenceSubject}
           </h1>
           <h4 className="text-xl md:text-xl text-white drop-shadow-md">

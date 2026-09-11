@@ -80,9 +80,9 @@ export function PastConferenceCarousel({
     <div className="w-full bg-white py-8 md:py-12">
       {/* Title */}
       {title && (
-        <h2 className="text-center text-2xl md:text-3xl font-bold text-gray-800 mb-6 md:mb-8">
+        <h3 className="text-center text-4xl md:text-5xl font-bold text-orange-500 mb-6 md:mb-8">
           {title}
-        </h2>
+        </h3>
       )}
 
       {/* Carousel viewport */}

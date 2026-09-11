@@ -1,12 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getSponsorshipSettings, getDefaultSponsorshipSettings } from '../../getSponsorshipSettings';
+import { getSponsorshipSettings, getDefaultSponsorshipSettings } from '@/app/helpers/getSponsorshipSettings';
 
 export async function GET() {
   try {
     const settings = await getSponsorshipSettings();
-    
+
     if (!settings) {
-      // Return default settings if none found
       return NextResponse.json(getDefaultSponsorshipSettings());
     }
 

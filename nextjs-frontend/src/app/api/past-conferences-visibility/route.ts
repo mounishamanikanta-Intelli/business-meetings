@@ -1,40 +1,29 @@
 import { NextResponse } from 'next/server';
-import { getPastConferencesRedirect } from '../../getPastConferencesRedirect';
+import { strapiGet, unwrapSingle } from '@/app/lib/strapiClient';
 
 export async function GET() {
   try {
     console.log('🔍 API: Checking past conferences visibility...');
-    
-    const redirectConfig = await getPastConferencesRedirect();
-    
-    console.log('📊 API: Past conferences config:', redirectConfig);
-    
-    if (!redirectConfig) {
-      console.log('❌ API: No past conferences configuration found');
-      return NextResponse.json({
-        showPastConferences: false,
-        error: 'No configuration found'
-      });
+
+    const response = await strapiGet('past-conference-redirect', {});
+    const raw = unwrapSingle(response);
+
+    if (!raw) {
+      return NextResponse.json({ showPastConferences: false, error: 'No configuration found' });
     }
 
-    // Return the showInMenu value from Sanity
-    const showPastConferences = redirectConfig.showInMenu === true;
-    
-    console.log('✅ API: Returning showPastConferences =', showPastConferences);
-    
+    const showPastConferences = raw.isActive === true;
+
     return NextResponse.json({
       showPastConferences,
-      isActive: redirectConfig.isActive,
-      redirectUrl: redirectConfig.redirectUrl,
-      lastUpdated: redirectConfig.lastUpdated
+      isActive: raw.isActive,
+      redirectUrl: raw.redirectUrl,
+      lastUpdated: raw.updatedAt,
     });
   } catch (error) {
     console.error('❌ API: Error fetching past conferences visibility:', error);
     return NextResponse.json(
-      { 
-        showPastConferences: false,
-        error: 'Failed to fetch visibility setting' 
-      },
+      { showPastConferences: false, error: 'Failed to fetch visibility setting' },
       { status: 500 }
     );
   }

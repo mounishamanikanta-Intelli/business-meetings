@@ -207,6 +207,9 @@ const FeaturedMemberCard: React.FC<FeaturedMemberCardProps> = ({ member, onViewP
         <p className="text-gray-400 text-xs line-clamp-1">
           {member.institution}
         </p>
+        <p className="text-gray-400 text-xs line-clamp-1">
+          {member.country}
+        </p>
       </div>
     </div>
   );

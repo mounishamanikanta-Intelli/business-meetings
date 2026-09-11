@@ -1,5 +1,5 @@
 import { MetadataRoute } from 'next'
-import { getSiteSettings, getWebsiteUrl } from './getSiteSettings'
+import { getSiteSettings, getWebsiteUrl } from './helpers/getSiteSettings'
 
 export default async function robots(): Promise<MetadataRoute.Robots> {
   let siteSettings = null;
