@@ -648,7 +648,7 @@ const HeaderClient = memo(function HeaderClient({ siteSettings }: HeaderClientPr
             {isMobileMoreExpanded && (
               <div className="ml-4 space-y-1 border-l-2 border-gray-200 pl-3">
                 <Link
-                  href="/conferences"
+                  href="https://www.intelliglobalconferences.com/conferences/"
                   className="block px-3 py-2 text-sm text-gray-600 hover:text-orange-600 font-medium hover:bg-gray-100 rounded-lg transition-colors flex items-center justify-between"
                   onClick={closeMenu}
                 >
