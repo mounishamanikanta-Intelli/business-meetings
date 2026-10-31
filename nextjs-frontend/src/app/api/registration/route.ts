@@ -27,7 +27,7 @@ const registrationSchema = z.object({
   accompanyingPersonsCost: z.number().min(0),
   totalPrice: z.number().min(0),
   pricingPeriod: z.enum(['earlyBird', 'nextRound', 'spotRegistration']),
-  currency: z.enum(['USD', 'EUR', 'GBP']).default('USD'),
+  currency: z.enum(['USD', 'EUR', 'GBP', 'INR']).default('USD'),
 });
 
 function generateRegistrationId(): string {
