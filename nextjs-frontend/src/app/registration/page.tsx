@@ -15,6 +15,9 @@ import { getRegistrationSettingsWithFallback, RegistrationSettingsType } from '@
 import { getHeroSection } from '../getHeroSection';
 import HeroBlinkText from '../components/HeroBlinkText';
 
+// Set to true to restore the Razorpay payment option and INR currency
+// (PayPal does not support INR, so the two are toggled together).
+const RAZORPAY_ENABLED: boolean = false;
 
 // Form data interface
 interface FormData {
@@ -1068,13 +1071,13 @@ function RegistrationPageContent() {
               {/* Compact Currency Selector */}
               <div className="mb-6">
                 <label className="block text-sm font-medium text-gray-700 mb-2 text-center">Select Currency</label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 max-w-md mx-auto">
+                <div className={`grid gap-2 max-w-md mx-auto ${RAZORPAY_ENABLED ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'}`}>
                   {[
                     { code: 'USD', symbol: '$' },
                     { code: 'EUR', symbol: '€' },
                     { code: 'GBP', symbol: '£' },
                     { code: 'INR', symbol: '₹' }
-                  ].map((currency) => (
+                  ].filter((currency) => RAZORPAY_ENABLED || currency.code !== 'INR').map((currency) => (
                     <button
                       key={currency.code}
                       type="button"
@@ -1858,7 +1861,7 @@ function RegistrationPageContent() {
                         </div>
 
                         {/* Payment Buttons Grid - Rows on mobile, side by side on larger screens */}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 items-stretch">
+                        <div className={`grid grid-cols-1 gap-3 sm:gap-4 items-stretch ${RAZORPAY_ENABLED ? 'sm:grid-cols-2' : 'max-w-md mx-auto'}`}>
                           {/* PayPal Payment Option */}
                           <div className="space-y-2 flex flex-col h-full">
                             <div className="text-center">
@@ -1888,6 +1891,7 @@ function RegistrationPageContent() {
                           </div>
 
                           {/* Razorpay Payment Option */}
+                          {RAZORPAY_ENABLED && (
                           <div className="space-y-2 flex flex-col h-full">
                             <div className="text-center">
                               <h4 className="font-medium text-gray-700 mb-1 text-sm sm:text-base">Razorpay</h4>
@@ -1912,6 +1916,7 @@ function RegistrationPageContent() {
                               />
                             </div>
                           </div>
+                          )}
                         </div>
 
                         {/* Security Notice */}
