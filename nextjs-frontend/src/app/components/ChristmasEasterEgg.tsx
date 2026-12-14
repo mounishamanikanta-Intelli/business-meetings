@@ -673,8 +673,7 @@ export default function ChristmasEasterEgg() {
               Season&rsquo;s Greetings
             </div>
             <div style={{ marginTop: 4, color: '#4b5563' }}>
-              Wishing our global community of nurses, educators and researchers a joyful holiday
-              season and a healthy, successful new year.
+              Wishing our global community of business leaders, entrepreneurs, executives, and innovators a joyful holiday season and a prosperous New Year.
             </div>
             <div
               style={{
