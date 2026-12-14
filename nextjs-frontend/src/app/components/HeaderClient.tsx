@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { type SiteSettings } from '../helpers/getSiteSettings';
 import { shouldShowPastConferencesInMenu } from '../getPastConferencesRedirect';
+import HeaderChristmasTree from './HeaderChristmasTree';
 
 interface PosterPresentersSettings {
   showPosterPresenters: boolean;
@@ -528,6 +529,9 @@ const HeaderClient = memo(function HeaderClient({ siteSettings }: HeaderClientPr
             Contact Us
           </Link>
         </div>
+
+        {/* Seasonal Christmas tree (Dec 1-25 only) */}
+        <HeaderChristmasTree />
       </div>
 
       {/* Mobile menu button */}

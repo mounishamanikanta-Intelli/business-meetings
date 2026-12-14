@@ -18,6 +18,7 @@ import {
 } from "./components/ClientComponents";
 import { NavigationLoadingProvider } from "./components/NavigationLoadingProvider";
 import FloatingChat from './components/FloatingChat';
+import ChristmasEasterEgg from "./components/ChristmasEasterEgg";
 
 // Optimized font loading with display swap for better performance
 const inter = Inter({
@@ -175,6 +176,11 @@ export default async function RootLayout({
 
                 {/* Floating Chat Widget */}
                 <FloatingChat />
+
+                {/* Hidden Christmas easter egg (type "xmas", Konami code, or ?xmas) */}
+                <ChristmasEasterEgg />
+
+
               </NavigationLoadingProvider>
             </ClientErrorBoundary>
           {/* </ErrorBoundary> Temporarily disabled due to dynamic import issues */}
