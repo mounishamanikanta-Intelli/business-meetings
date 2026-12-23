@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 /**
  * Small snowy winter grove for the header (fills the space beside "Contact Us"):
  * a cluster of green fir trees with snow-dusted tips, twinkling string lights, snow on the
- * ground and a few drifting snow dots. Only shown Dec 1 - Dec 25 (or with ?xmas in the URL),
+ * ground and a few drifting snow dots. Only shown Dec 1 - Jan 3 (or with ?xmas in the URL),
  * and only on screens >= 1280px wide where the header has room. Purely decorative.
  */
 
@@ -80,7 +80,7 @@ export default function HeaderChristmasTree() {
 
   useEffect(() => {
     const now = new Date();
-    const inSeason = now.getMonth() === 11 && now.getDate() <= 25;
+    const inSeason = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 3);
     const forced = new URLSearchParams(window.location.search).has('xmas');
     setShow(inSeason || forced);
   }, []);

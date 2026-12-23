@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 /**
  * Hidden Christmas easter egg.
  *
- * Starts automatically on every page from Dec 1 through Dec 25.
+ * Starts automatically on every page from Dec 1 through Jan 3.
  * The greeting card shows on every page load and page change; closing it (x or Escape) only
  * hides it until the next one. Snow keeps falling.
  * Visitors can turn snow off/on from the card or from a small pill shown after the card
@@ -140,10 +140,10 @@ export default function ChristmasEasterEgg() {
 
   // Trigger detection
   useEffect(() => {
-    // Auto-start on every page from Dec 1 through Christmas Day (Dec 25).
+    // Auto-start on every page from Dec 1 through Jan 3.
     // Manual triggers (?xmas, typing, Konami) work year-round.
     const now = new Date();
-    const inSeason = now.getMonth() === 11 && now.getDate() <= 25;
+    const inSeason = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 3);
     if (new URLSearchParams(window.location.search).has('xmas')) {
       start();
     } else if (inSeason && read('session', K_OFF) !== '1') {
